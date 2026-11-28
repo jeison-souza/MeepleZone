@@ -93,6 +93,7 @@ builder.Services
     .AjouterSystemeDonnees(builder.Configuration.GetConnectionString("MeepleZone") ?? throw new InvalidOperationException("ConnectionStrings:MeepleZone manquant."))
     .AjouterDomaineCompte()
     .AjouterDomaineCollection()
+    .ConfigurerParametresAmitie(builder.Configuration)
     .AjouterDomaineAmitie();
 
 var app = builder.Build();
