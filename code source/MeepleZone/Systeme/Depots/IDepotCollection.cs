@@ -14,6 +14,17 @@ public interface IDepotCollection
     /// </summary>
     Task<PageDeResultats<ResultatPossession>> ListerPossessionsAsync(Guid utilisateurId, string? recherche, FiltrePossessions? filtre, int saut, int prendre);
 
+    /// <summary>
+    /// Comme <see cref="ListerPossessionsAsync"/>, mais limitée aux jeux validés : ce que les amis d'une personne peuvent voir.
+    /// L'appelant vérifie d'abord l'accès avec <see cref="TrouverNomAmiPartageantAsync"/>.
+    /// </summary>
+    Task<PageDeResultats<ResultatPossession>> ListerPossessionsPartageesAsync(Guid proprietaireId, string? recherche, FiltrePossessions? filtre, int saut, int prendre);
+
+    /// <summary>
+    /// Retourne le nom de l'ami s'il y a amitié entre les deux personnes et qu'il montre sa collection à ses amis; sinon rien.
+    /// </summary>
+    Task<string?> TrouverNomAmiPartageantAsync(Guid utilisateurId, Guid amiId);
+
     Task<PageDeResultats<ResultatRechercheJeu>> RechercherJeuxAsync(Guid utilisateurId, string texte, int saut, int prendre);
 
     /// <summary>

@@ -47,6 +47,7 @@ public class ServiceCollectionExtensionsTest : BaseTest<ServiceCollection>
         using var portee = fournisseur.CreateScope();
         portee.ServiceProvider.GetRequiredService<IDomaineCollection>().Should().BeOfType<DomaineCollection>();
         portee.ServiceProvider.GetRequiredService<IGestionnaireRequete<ListerCollectionReponse, ListerCollectionRequete>>().Should().BeOfType<GestionnaireRequeteListerCollection>();
+        portee.ServiceProvider.GetRequiredService<IGestionnaireRequete<ListerCollectionAmiReponse, ListerCollectionAmiRequete>>().Should().BeOfType<GestionnaireRequeteListerCollectionAmi>();
         portee.ServiceProvider.GetRequiredService<IGestionnaireRequete<RechercherJeuxReponse, RechercherJeuxRequete>>().Should().BeOfType<GestionnaireRequeteRechercherJeux>();
         portee.ServiceProvider.GetRequiredService<IGestionnaireRequete<AjouterJeuReponse, AjouterJeuRequete>>().Should().BeOfType<GestionnaireRequeteAjouterJeu>();
         portee.ServiceProvider.GetRequiredService<IGestionnaireRequete<CreerJeuReponse, CreerJeuRequete>>().Should().BeOfType<GestionnaireRequeteCreerJeu>();

@@ -19,6 +19,8 @@ public class DomaineCollectionTest : BaseTest<DomaineCollection>
 
     private Fake<IGestionnaireRequete<ListerCollectionReponse, ListerCollectionRequete>> _gestionnaireCollection = null!;
 
+    private Fake<IGestionnaireRequete<ListerCollectionAmiReponse, ListerCollectionAmiRequete>> _gestionnaireCollectionAmi = null!;
+
     private Fake<IGestionnaireRequete<IReadOnlyList<MecaniqueDto>, ListerMecaniquesRequete>> _gestionnaireMecaniques = null!;
 
     private Fake<IGestionnaireRequete<IReadOnlyList<ModeJeuDto>, ListerModesJeuRequete>> _gestionnaireModesJeu = null!;
@@ -36,6 +38,7 @@ public class DomaineCollectionTest : BaseTest<DomaineCollection>
         _gestionnaireCreerJeu = CreerFausse<IGestionnaireRequete<CreerJeuReponse, CreerJeuRequete>>();
         _gestionnaireDetecterDoublons = CreerFausse<IGestionnaireRequete<IReadOnlyList<JeuResumeDto>, DetecterDoublonsRequete>>();
         _gestionnaireCollection = CreerFausse<IGestionnaireRequete<ListerCollectionReponse, ListerCollectionRequete>>();
+        _gestionnaireCollectionAmi = CreerFausse<IGestionnaireRequete<ListerCollectionAmiReponse, ListerCollectionAmiRequete>>();
         _gestionnaireMecaniques = CreerFausse<IGestionnaireRequete<IReadOnlyList<MecaniqueDto>, ListerMecaniquesRequete>>();
         _gestionnaireModesJeu = CreerFausse<IGestionnaireRequete<IReadOnlyList<ModeJeuDto>, ListerModesJeuRequete>>();
         _gestionnaireRechercherJeux = CreerFausse<IGestionnaireRequete<RechercherJeuxReponse, RechercherJeuxRequete>>();
@@ -111,6 +114,24 @@ public class DomaineCollectionTest : BaseTest<DomaineCollection>
 
         // Assert
         _gestionnaireCollection.CallsTo(g => g.TraiterAsync(A<ListerCollectionRequete>._))
+            .MustHaveHappenedOnceExactly();
+        result.Should().BeSameAs(reponseAttendue);
+    }
+
+    [Fact]
+    public async Task ListerCollectionAmiAsync_EnToutTemps_DeleguerAuGestionnaireEtRetournerSaReponse()
+    {
+        // Arrange
+        var requete = CreerFixture<ListerCollectionAmiRequete>();
+        var reponseAttendue = CreerFixture<ListerCollectionAmiReponse>();
+        _gestionnaireCollectionAmi.CallsTo(g => g.TraiterAsync(requete))
+            .Returns(reponseAttendue);
+
+        // Act
+        var result = await InstanceTest.ListerCollectionAmiAsync(requete);
+
+        // Assert
+        _gestionnaireCollectionAmi.CallsTo(g => g.TraiterAsync(A<ListerCollectionAmiRequete>._))
             .MustHaveHappenedOnceExactly();
         result.Should().BeSameAs(reponseAttendue);
     }
