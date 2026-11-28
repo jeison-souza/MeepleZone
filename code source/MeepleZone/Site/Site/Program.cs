@@ -1,3 +1,4 @@
+using MeepleZone.Domaines.Amitie.Extensions;
 using MeepleZone.Domaines.Collection.Extensions;
 using MeepleZone.Domaines.Compte;
 using MeepleZone.Domaines.Compte.Extensions;
@@ -91,7 +92,8 @@ builder.Services.AddHttpContextAccessor();
 builder.Services
     .AjouterSystemeDonnees(builder.Configuration.GetConnectionString("MeepleZone") ?? throw new InvalidOperationException("ConnectionStrings:MeepleZone manquant."))
     .AjouterDomaineCompte()
-    .AjouterDomaineCollection();
+    .AjouterDomaineCollection()
+    .AjouterDomaineAmitie();
 
 var app = builder.Build();
 

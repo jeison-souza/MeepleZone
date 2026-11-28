@@ -1,6 +1,6 @@
 using System;
 
-namespace MeepleZone.Domaines.Collection;
+namespace MeepleZone.Systeme.Interfaces;
 
 public static class Pagination
 {
