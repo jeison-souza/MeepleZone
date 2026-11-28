@@ -1,0 +1,345 @@
+@page "/amis"
+@using MeepleZone.Domaines.Amitie
+@using MeepleZone.Domaines.Amitie.Contrats.Enums
+@using MeepleZone.Domaines.Amitie.Contrats.Modeles
+@using MeepleZone.Site.Affichage
+@using MeepleZone.Site.Components.Amis
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.Extensions.Logging
+@attribute [Authorize]
+@inject IDomaineAmitie Domaine
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject ILogger<MesAmis> Journal
+
+<PageTitle>MeepleZone - Amis</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Medium" Class="my-8">
+    <div class="mz-amis-entete">
+        <MudText Typo="Typo.h4" HtmlTag="h1">Amis</MudText>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PersonAdd"
+                   OnClick="OuvrirAjoutAsync">Ajouter un ami</MudButton>
+    </div>
+
+    @if (echec)
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mt-4">
+            Les amis et les demandes n'ont pas pu être chargés.
+            <MudButton Size="Size.Small" Class="ml-2" OnClick="ChargerToutAsync">Réessayer</MudButton>
+        </MudAlert>
+    }
+    else if (amis is null || recues is null || envoyees is null)
+    {
+        <MudProgressLinear Indeterminate="true" Class="mt-4" />
+    }
+    else
+    {
+        <MudPaper Elevation="2" Class="mt-4">
+            @* Libellés courts et sans largeur minimale : les trois onglets tiennent sur un téléphone. *@
+            <MudTabs @bind-ActivePanelIndex="onglet" Color="Color.Transparent" SliderColor="Color.Primary" TabPanelsClass="pa-4"
+                     MinimumTabWidth="0px">
+                <MudTabPanel Text="@($"Amis ({amis.Total})")">
+                    @if (amis.Total == 0)
+                    {
+                        <MudText Typo="Typo.body2">
+                            Votre liste d'amis est vide. Ajoutez une personne avec son code d'amitié.
+                        </MudText>
+                    }
+
+                    @foreach (var ami in amis.Items)
+                    {
+                        <div class="mz-amis-ligne" @key="ami.UtilisateurId">
+                            <AvatarUtilisateur Nom="@ami.NomAffichage" Id="@ami.UtilisateurId" />
+                            <div class="mz-amis-texte">
+                                <MudText Typo="Typo.body1">@ami.NomAffichage</MudText>
+                                <MudText Typo="Typo.caption">Amitié depuis le @Date(ami.AmisDepuis)</MudText>
+                            </div>
+                            <MudMenu Icon="@Icons.Material.Filled.MoreVert" AriaLabel="@($"Actions pour {ami.NomAffichage}")"
+                                     AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" Disabled="enCours">
+                                <MudMenuItem Icon="@Icons.Material.Filled.PersonRemove" OnClick="() => RetirerAsync(ami)">
+                                    Retirer de mes amis
+                                </MudMenuItem>
+                            </MudMenu>
+                        </div>
+                    }
+
+                    @if (NombrePages(amis.Total) > 1)
+                    {
+                        <MudPagination Count="NombrePages(amis.Total)" Selected="pageAmis" SelectedChanged="ChangerPageAmisAsync"
+                                       Color="Color.Primary" Class="mt-4 justify-center" />
+                    }
+                </MudTabPanel>
+
+                <MudTabPanel Text="@($"Reçues ({recues.Total})")">
+                    @if (recues.Total == 0)
+                    {
+                        <MudText Typo="Typo.body2">Aucune demande en attente.</MudText>
+                    }
+
+                    @foreach (var demande in recues.Items)
+                    {
+                        <div class="mz-amis-ligne" @key="demande.Id">
+                            <AvatarUtilisateur Nom="@demande.NomDemandeur" Id="@demande.Id" />
+                            <div class="mz-amis-texte">
+                                <MudText Typo="Typo.body1">@demande.NomDemandeur</MudText>
+                                <MudText Typo="Typo.caption">Demande reçue le @Date(demande.CreeLe)</MudText>
+                            </div>
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" Disabled="enCours"
+                                       OnClick="() => AccepterAsync(demande)">Accepter</MudButton>
+                            <MudMenu Icon="@Icons.Material.Filled.MoreVert" AriaLabel="@($"Autres réponses à {demande.NomDemandeur}")"
+                                     AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" Disabled="enCours">
+                                <MudMenuItem OnClick="() => RefuserAsync(demande)">
+                                    <MudText Typo="Typo.body1">Refuser</MudText>
+                                    <MudText Typo="Typo.caption">La personne voit le refus.</MudText>
+                                </MudMenuItem>
+                                <MudMenuItem OnClick="() => IgnorerAsync(demande)">
+                                    <MudText Typo="Typo.body1">Ignorer</MudText>
+                                    <MudText Typo="Typo.caption">La personne n'en est pas informée.</MudText>
+                                </MudMenuItem>
+                            </MudMenu>
+                        </div>
+                    }
+
+                    @if (NombrePages(recues.Total) > 1)
+                    {
+                        <MudPagination Count="NombrePages(recues.Total)" Selected="pageRecues" SelectedChanged="ChangerPageRecuesAsync"
+                                       Color="Color.Primary" Class="mt-4 justify-center" />
+                    }
+                </MudTabPanel>
+
+                <MudTabPanel Text="@($"Envoyées ({envoyees.Total})")">
+                    @if (envoyees.Total == 0)
+                    {
+                        <MudText Typo="Typo.body2">Aucune demande envoyée.</MudText>
+                    }
+
+                    @foreach (var demande in envoyees.Items)
+                    {
+                        var refusee = demande.Statut == StatutDemandeEnvoyee.Rejetee;
+
+                        <div class="mz-amis-ligne" @key="demande.Id">
+                            <div class="mz-amis-texte">
+                                <MudText Typo="Typo.body1">@Saisie(demande)</MudText>
+                                <MudText Typo="Typo.caption">Demande envoyée le @Date(demande.CreeLe)</MudText>
+                            </div>
+                            <MudChip T="string" Size="Size.Small" Color="@(refusee ? Color.Error : Color.Default)">
+                                @(refusee ? "Refusée" : "En attente")
+                            </MudChip>
+                            <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" Disabled="enCours"
+                                       OnClick="() => RetirerDemandeAsync(demande)">@(refusee ? "Retirer" : "Annuler")</MudButton>
+                        </div>
+                    }
+
+                    @if (NombrePages(envoyees.Total) > 1)
+                    {
+                        <MudPagination Count="NombrePages(envoyees.Total)" Selected="pageEnvoyees"
+                                       SelectedChanged="ChangerPageEnvoyeesAsync" Color="Color.Primary" Class="mt-4 justify-center" />
+                    }
+                </MudTabPanel>
+            </MudTabs>
+        </MudPaper>
+    }
+</MudContainer>
+
+@code {
+    private const int TaillePage = 10;
+
+    private static readonly System.Globalization.CultureInfo Culture = new("fr-CA");
+
+    private ListerAmisReponse? amis;
+    private ListerDemandesRecuesReponse? recues;
+    private ListerDemandesEnvoyeesReponse? envoyees;
+    private int pageAmis = 1;
+    private int pageRecues = 1;
+    private int pageEnvoyees = 1;
+    private int onglet;
+    private bool echec;
+    private bool enCours;
+
+    protected override Task OnInitializedAsync() => ChargerToutAsync();
+
+    private async Task ChargerToutAsync()
+    {
+        echec = false;
+
+        try
+        {
+            await ChargerAmisAsync();
+            await ChargerRecuesAsync();
+            await ChargerEnvoyeesAsync();
+        }
+        catch (Exception exception)
+        {
+            Journal.LogError(exception, "Chargement des amis et des demandes impossible.");
+            echec = true;
+        }
+    }
+
+    // Après un retrait, la page courante peut ne plus exister : on revient à la dernière.
+    private async Task ChargerAmisAsync()
+    {
+        amis = await Domaine.ListerAmisAsync(new ListerAmisRequete(pageAmis, TaillePage));
+
+        if (amis.Items.Count == 0 && pageAmis > 1)
+        {
+            pageAmis = Math.Max(1, NombrePages(amis.Total));
+            amis = await Domaine.ListerAmisAsync(new ListerAmisRequete(pageAmis, TaillePage));
+        }
+    }
+
+    private async Task ChargerRecuesAsync()
+    {
+        recues = await Domaine.ListerDemandesRecuesAsync(new ListerDemandesRecuesRequete(pageRecues, TaillePage));
+
+        if (recues.Items.Count == 0 && pageRecues > 1)
+        {
+            pageRecues = Math.Max(1, NombrePages(recues.Total));
+            recues = await Domaine.ListerDemandesRecuesAsync(new ListerDemandesRecuesRequete(pageRecues, TaillePage));
+        }
+    }
+
+    private async Task ChargerEnvoyeesAsync()
+    {
+        envoyees = await Domaine.ListerDemandesEnvoyeesAsync(new ListerDemandesEnvoyeesRequete(pageEnvoyees, TaillePage));
+
+        if (envoyees.Items.Count == 0 && pageEnvoyees > 1)
+        {
+            pageEnvoyees = Math.Max(1, NombrePages(envoyees.Total));
+            envoyees = await Domaine.ListerDemandesEnvoyeesAsync(new ListerDemandesEnvoyeesRequete(pageEnvoyees, TaillePage));
+        }
+    }
+
+    private Task ChangerPageAmisAsync(int page)
+    {
+        pageAmis = page;
+        return ChargerToutAsync();
+    }
+
+    private Task ChangerPageRecuesAsync(int page)
+    {
+        pageRecues = page;
+        return ChargerToutAsync();
+    }
+
+    private Task ChangerPageEnvoyeesAsync(int page)
+    {
+        pageEnvoyees = page;
+        return ChargerToutAsync();
+    }
+
+    private async Task OuvrirAjoutAsync()
+    {
+        var options = new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true };
+        var dialogue = await DialogService.ShowAsync<DialogueAjoutAmi>(string.Empty, options);
+        var resultat = await dialogue.Result;
+
+        if (resultat is { Canceled: false })
+        {
+            // Une demande croisée crée une amitié : les trois listes peuvent avoir changé.
+            await ChargerToutAsync();
+        }
+    }
+
+    private Task AccepterAsync(DemandeRecueDto demande) => ExecuterAsync(async () =>
+    {
+        var reponse = await Domaine.AccepterDemandeAsync(new AccepterDemandeRequete(demande.Id));
+        SignalerTraitement(reponse.Statut, $"Vous êtes maintenant amis avec {demande.NomDemandeur}.");
+    });
+
+    private Task RefuserAsync(DemandeRecueDto demande) => ExecuterAsync(async () =>
+    {
+        var reponse = await Domaine.RejeterDemandeAsync(new RejeterDemandeRequete(demande.Id));
+        SignalerTraitement(reponse.Statut, "Demande refusée.");
+    });
+
+    private Task IgnorerAsync(DemandeRecueDto demande) => ExecuterAsync(async () =>
+    {
+        var reponse = await Domaine.IgnorerDemandeAsync(new IgnorerDemandeRequete(demande.Id));
+        SignalerTraitement(reponse.Statut, "Demande ignorée.");
+    });
+
+    private Task RetirerDemandeAsync(DemandeEnvoyeeDto demande) => ExecuterAsync(async () =>
+    {
+        var reponse = await Domaine.AnnulerDemandeAsync(new AnnulerDemandeRequete(demande.Id));
+
+        if (reponse.Statut == StatutAnnulationDemande.Annulee)
+        {
+            Snackbar.Add("Demande retirée.", Severity.Success);
+        }
+        else
+        {
+            Snackbar.Add("Cette demande n'existe plus.", Severity.Info);
+        }
+    });
+
+    private async Task RetirerAsync(AmiDto ami)
+    {
+        var confirme = await DialogService.ShowMessageBoxAsync(
+            title: "Retirer de mes amis ?",
+            message: $"{ami.NomAffichage} ne fera plus partie de vos amis. Aucun avis ne lui est envoyé.",
+            yesText: "Retirer",
+            cancelText: "Annuler");
+
+        if (confirme != true)
+        {
+            return;
+        }
+
+        await ExecuterAsync(async () =>
+        {
+            var reponse = await Domaine.RetirerAmiAsync(new RetirerAmiRequete(ami.UtilisateurId));
+
+            if (reponse.Statut == StatutRetraitAmi.Retire)
+            {
+                Snackbar.Add($"{ami.NomAffichage} ne fait plus partie de vos amis.", Severity.Success);
+            }
+            else
+            {
+                Snackbar.Add("Cette personne ne fait déjà plus partie de vos amis.", Severity.Info);
+            }
+        });
+    }
+
+    // Une écriture à la fois, puis les listes sont relues, que l'opération ait réussi ou non.
+    private async Task ExecuterAsync(Func<Task> action)
+    {
+        if (enCours)
+        {
+            return;
+        }
+
+        enCours = true;
+
+        try
+        {
+            await action();
+        }
+        catch (Exception exception)
+        {
+            Journal.LogError(exception, "Action sur les amitiés impossible.");
+            Snackbar.Add("L'action n'a pas pu être effectuée. Réessayez dans un instant.", Severity.Error);
+        }
+
+        await ChargerToutAsync();
+        enCours = false;
+    }
+
+    private void SignalerTraitement(StatutTraitementDemande statut, string reussite)
+    {
+        if (statut == StatutTraitementDemande.Traitee)
+        {
+            Snackbar.Add(reussite, Severity.Success);
+        }
+        else
+        {
+            Snackbar.Add("Cette demande n'existe plus.", Severity.Info);
+        }
+    }
+
+    private static int NombrePages(int total) => (total + TaillePage - 1) / TaillePage;
+
+    private static string Date(DateTimeOffset date) => date.ToLocalTime().ToString("d MMMM yyyy", Culture);
+
+    private static string Saisie(DemandeEnvoyeeDto demande) =>
+        demande.CodeSaisi is { } code ? $"Code {FormatageCodeAmitie.EnGroupes(code)}" : demande.CourrielSaisi ?? "Demande";
+}

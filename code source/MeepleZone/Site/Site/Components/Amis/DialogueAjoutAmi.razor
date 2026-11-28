@@ -1,0 +1,136 @@
+@using MeepleZone.Domaines.Amitie
+@using MeepleZone.Domaines.Amitie.Contrats.Modeles
+@using MeepleZone.Domaines.Compte
+@using MeepleZone.Domaines.Compte.Contrats.Modeles
+@using MeepleZone.Site.Affichage
+@using MeepleZone.Site.Amis
+@using Microsoft.Extensions.Logging
+@inject IDomaineAmitie Domaine
+@inject IDomaineCompte DomaineCompte
+@inject ISnackbar Snackbar
+@inject IJSRuntime Navigateur
+@inject ILogger<DialogueAjoutAmi> Journal
+
+@* Demande d'amitié par code. La fenêtre reste ouverte tant que la demande n'est pas partie, pour corriger la saisie. *@
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">Ajouter un ami</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudTextField T="string" @bind-Value="code" Label="Code d'amitié de la personne" Placeholder="AB3K-9XQ2"
+                      Variant="Variant.Outlined" Immediate="true" AutoFocus="true" MaxLength="9" OnKeyDown="SurToucheAsync" />
+
+        @if (message is not null)
+        {
+            <MudAlert Severity="message.Gravite" Variant="Variant.Outlined" Class="mt-2">@message.Texte</MudAlert>
+        }
+
+        @if (monCode is not null)
+        {
+            <MudDivider Class="my-4" />
+            <MudText Typo="Typo.caption">Pour qu'on vous ajoute, partagez votre code :</MudText>
+            <div class="d-flex align-center">
+                <MudText Typo="Typo.subtitle1"><strong>@FormatageCodeAmitie.EnGroupes(monCode)</strong></MudText>
+                <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" Color="Color.Primary" Size="Size.Small" Class="ml-2"
+                               aria-label="Copier mon code d'amitié" title="Copier mon code" OnClick="CopierAsync" />
+            </div>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Annuler">Fermer</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="!PeutEnvoyer" OnClick="EnvoyerAsync">
+            Envoyer
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private string? code;
+    private string? monCode;
+    private MessageEnvoiDemande? message;
+    private bool enCours;
+
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    private bool PeutEnvoyer => !enCours && !string.IsNullOrWhiteSpace(code);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var profil = await DomaineCompte.ObtenirProfilAsync(new ObtenirProfilRequete());
+            monCode = profil?.CodeAmitie;
+        }
+        catch (Exception exception)
+        {
+            // L'ajout reste possible sans le rappel de son propre code.
+            Journal.LogError(exception, "Chargement du code d'amitié impossible.");
+        }
+    }
+
+    private async Task SurToucheAsync(KeyboardEventArgs evenement)
+    {
+        if (evenement.Key == "Enter")
+        {
+            await EnvoyerAsync();
+        }
+    }
+
+    private async Task EnvoyerAsync()
+    {
+        if (!PeutEnvoyer)
+        {
+            return;
+        }
+
+        enCours = true;
+        message = null;
+
+        try
+        {
+            var reponse = await Domaine.EnvoyerDemandeParCodeAsync(new EnvoyerDemandeParCodeRequete(code!));
+            var resultat = MessageEnvoiDemande.Pour(reponse.Statut);
+
+            if (resultat.Reussi)
+            {
+                Snackbar.Add(resultat.Texte, resultat.Gravite);
+                MudDialog.Close(DialogResult.Ok(true));
+            }
+            else
+            {
+                message = resultat;
+            }
+        }
+        catch (Exception exception)
+        {
+            Journal.LogError(exception, "Envoi d'une demande d'amitié impossible.");
+            message = new MessageEnvoiDemande("La demande n'a pas pu être envoyée. Réessayez dans un instant.", Severity.Error, false);
+        }
+        finally
+        {
+            enCours = false;
+        }
+    }
+
+    private async Task CopierAsync()
+    {
+        if (monCode is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await Navigateur.InvokeVoidAsync("navigator.clipboard.writeText", FormatageCodeAmitie.EnGroupes(monCode));
+            Snackbar.Add("Le code a été copié.", Severity.Success);
+        }
+        catch (JSException exception)
+        {
+            Journal.LogWarning(exception, "Copie du code d'amitié refusée par le navigateur.");
+            Snackbar.Add("Le code n'a pas pu être copié.", Severity.Warning);
+        }
+    }
+
+    private void Annuler() => MudDialog.Cancel();
+}
