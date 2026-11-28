@@ -1,0 +1,161 @@
+@using MeepleZone.Domaines.Compte
+@using MeepleZone.Domaines.Compte.Contrats.Enums
+@using MeepleZone.Domaines.Compte.Contrats.Modeles
+@using Microsoft.Extensions.Logging
+@inject IDomaineCompte Domaine
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject ILogger<LigneCourriel> Journal
+
+@* Courriel du compte (et non celui reçu du fournisseur), avec sa vérification et sa modification. *@
+@if (profil is not null)
+{
+    <MudText Typo="Typo.subtitle2" HtmlTag="h3">Courriel</MudText>
+    <div class="mz-courriel-ligne">
+        @if (profil.Courriel is { } courriel)
+        {
+            <MudText Typo="Typo.body1" Class="mz-courriel-valeur">@courriel</MudText>
+            <div class="mz-courriel-actions">
+                <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" Size="Size.Small" Disabled="enCours"
+                               aria-label="Modifier mon courriel" title="Modifier le courriel" OnClick="ModifierAsync" />
+                @if (profil.CourrielVerifie)
+                {
+                    <MudTooltip Text="Courriel vérifié">
+                        <span class="mz-courriel-verifie" role="img" aria-label="Courriel vérifié" tabindex="0">
+                            <MudIcon Icon="@Icons.Material.Filled.Verified" Color="Color.Success" />
+                        </span>
+                    </MudTooltip>
+                }
+                else
+                {
+                    <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
+                               aria-label="Vérifier mon courriel" OnClick="VerifierAsync">Vérifier</MudButton>
+                }
+            </div>
+        }
+        else
+        {
+            <MudText Typo="Typo.body2">Aucun courriel</MudText>
+            <div class="mz-courriel-actions">
+                <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" Disabled="enCours"
+                           StartIcon="@Icons.Material.Filled.Add" OnClick="ModifierAsync">Ajouter un courriel</MudButton>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private const string MessageCompteIntrouvable = "Votre compte est introuvable. Déconnectez-vous, puis reconnectez-vous.";
+
+    private ProfilDto? profil;
+    private bool enCours;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            profil = await Domaine.ObtenirProfilAsync(new ObtenirProfilRequete());
+        }
+        catch (Exception exception)
+        {
+            // L'erreur est déjà signalée à l'écran par la section de partage.
+            Journal.LogError(exception, "Chargement du courriel du compte impossible.");
+        }
+    }
+
+    private async Task ModifierAsync()
+    {
+        if (profil is null)
+        {
+            return;
+        }
+
+        var parametres = new DialogParameters<DialogueCourriel> { { d => d.CourrielActuel, profil.Courriel } };
+        var options = new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true };
+        var dialogue = await DialogService.ShowAsync<DialogueCourriel>(null, parametres, options);
+        var resultat = await dialogue.Result;
+
+        // Reprendre le même courriel ne change rien (ADR 0016).
+        if (resultat is not { Canceled: false, Data: string nouveau }
+            || string.Equals(nouveau, profil.Courriel, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        if (profil is { CourrielVerifie: true, Courriel: { } ancien } && !await ConfirmerRemplacementAsync(ancien, nouveau))
+        {
+            return;
+        }
+
+        await EnregistrerAsync(nouveau);
+    }
+
+    private async Task<bool> ConfirmerRemplacementAsync(string ancien, string nouveau)
+    {
+        var parametres = new DialogParameters<DialogueRemplacementCourriel>
+        {
+            { d => d.Ancien, ancien },
+            { d => d.Nouveau, nouveau }
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true };
+        var dialogue = await DialogService.ShowAsync<DialogueRemplacementCourriel>(null, parametres, options);
+        var resultat = await dialogue.Result;
+
+        return resultat is { Canceled: false };
+    }
+
+    private async Task EnregistrerAsync(string courriel)
+    {
+        enCours = true;
+
+        try
+        {
+            var reponse = await Domaine.EnregistrerCourrielAsync(new EnregistrerCourrielRequete(courriel));
+
+            switch (reponse.Statut)
+            {
+                case StatutEnregistrementCourriel.Enregistre:
+                    // Relire le profil : le domaine normalise l'adresse et efface la vérification.
+                    profil = await Domaine.ObtenirProfilAsync(new ObtenirProfilRequete());
+                    Snackbar.Add("Votre courriel a été enregistré.", Severity.Success);
+                    break;
+
+                case StatutEnregistrementCourriel.Inchange:
+                    break;
+
+                case StatutEnregistrementCourriel.SaisieInvalide:
+                    Snackbar.Add("Ce courriel n'est pas valide.", Severity.Error);
+                    break;
+
+                case StatutEnregistrementCourriel.CourrielDejaUtilise:
+                    Snackbar.Add("Ce courriel est déjà utilisé par un autre compte.", Severity.Error);
+                    break;
+
+                case StatutEnregistrementCourriel.CompteIntrouvable:
+                    Snackbar.Add(MessageCompteIntrouvable, Severity.Error);
+                    break;
+
+                default:
+                    Snackbar.Add("Le courriel n'a pas pu être enregistré. Réessayez.", Severity.Error);
+                    break;
+            }
+        }
+        catch (Exception exception)
+        {
+            Journal.LogError(exception, "Enregistrement du courriel du compte impossible.");
+            Snackbar.Add("Le courriel n'a pas pu être enregistré. Réessayez dans un instant.", Severity.Error);
+        }
+        finally
+        {
+            enCours = false;
+        }
+    }
+
+    private async Task VerifierAsync()
+    {
+        await DialogService.ShowMessageBoxAsync(
+            title: "Vérification du courriel",
+            message: "La vérification du courriel n'est pas encore disponible.",
+            yesText: "Fermer");
+    }
+}

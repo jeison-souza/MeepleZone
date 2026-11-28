@@ -1,10 +1,16 @@
+@using MeepleZone.Domaines.Compte
+@using MeepleZone.Domaines.Compte.Contrats.Modeles
 @using MeepleZone.Site.Authentification.Extensions
+@using Microsoft.Extensions.Logging
 @implements IDisposable
 @inject NavigationManager Navigation
+@inject IDomaineCompte Domaine
+@inject ILogger<MenuUtilisateur> Journal
 
 <AuthorizeView>
     <Authorized Context="authentification">
-        <MudMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" AriaLabel="Menu de l'utilisateur">
+        <MudMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" AriaLabel="Menu de l'utilisateur"
+                 OpenChanged="SurOuvertureAsync">
             <ActivatorContent Context="menu">
                 @* Avatar à initiales (photo du fournisseur : plus tard). Avec un ActivatorContent personnalisé,
                    MudMenu ne branche pas le clic : le bouton appelle lui-même menu.ToggleAsync. *@
@@ -15,7 +21,7 @@
             <ChildContent>
                 <div class="mz-menu-identite">
                     <span class="mz-menu-nom">@(authentification.User.NomAffichage() ?? "Mon compte")</span>
-                    @if (authentification.User.Courriel() is { } courriel)
+                    @if (courriel is not null)
                     {
                         <span class="mz-menu-courriel">@courriel</span>
                     }
@@ -42,6 +48,30 @@
 </AuthorizeView>
 
 @code {
+    private string? courriel;
+
+    // Courriel du compte (et non celui reçu du fournisseur), relu à chaque ouverture : il peut avoir été modifié
+    // depuis le profil.
+    private async Task SurOuvertureAsync(bool ouvert)
+    {
+        if (!ouvert)
+        {
+            return;
+        }
+
+        try
+        {
+            var profil = await Domaine.ObtenirProfilAsync(new ObtenirProfilRequete());
+            courriel = profil?.Courriel;
+        }
+        catch (Exception exception)
+        {
+            // Le menu reste utilisable sans le courriel.
+            courriel = null;
+            Journal.LogError(exception, "Chargement du courriel pour le menu impossible.");
+        }
+    }
+
     // Le lien de connexion contient la page actuelle : la personne y revient après s'être connectée.
     private string LienConnexion =>
         $"/connexion-requise?retour={Uri.EscapeDataString(UrlRetour.Valider("/" + Navigation.ToBaseRelativePath(Navigation.Uri)))}";

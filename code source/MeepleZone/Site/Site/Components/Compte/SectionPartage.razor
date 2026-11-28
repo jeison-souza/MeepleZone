@@ -1,0 +1,178 @@
+@using MeepleZone.Domaines.Compte
+@using MeepleZone.Domaines.Compte.Contrats.Enums
+@using MeepleZone.Domaines.Compte.Contrats.Modeles
+@using MeepleZone.Site.Affichage
+@using Microsoft.Extensions.Logging
+@inject IDomaineCompte Domaine
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject IJSRuntime Navigateur
+@inject ILogger<SectionPartage> Journal
+
+@* Code d'amitié et visibilité de la collection. Chaque changement est enregistré tout de suite. *@
+<div>
+    @if (erreur is not null)
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Outlined">@erreur</MudAlert>
+    }
+    else if (profil is null)
+    {
+        <MudProgressLinear Indeterminate="true" />
+    }
+    else
+    {
+        <MudText Typo="Typo.subtitle2" HtmlTag="h3">Code d'amitié</MudText>
+        <MudText Typo="Typo.caption">Pour recevoir une demande d'amitié sans donner votre courriel.</MudText>
+
+        <div class="mz-code-ligne">
+            <span class="mz-code-valeur">@FormatageCodeAmitie.EnGroupes(profil.CodeAmitie)</span>
+            <div class="mz-code-actions">
+                <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" Color="Color.Primary"
+                               aria-label="Copier le code d'amitié" title="Copier le code" OnClick="CopierAsync" />
+                <MudIconButton Icon="@Icons.Material.Filled.Refresh" Color="Color.Primary" Disabled="enCours"
+                               aria-label="Générer un nouveau code" title="Générer un nouveau code" OnClick="RegenererAsync" />
+            </div>
+        </div>
+
+        <MudDivider Class="my-4" />
+
+        <div class="mz-partage-ligne">
+            <div>
+                <MudText Typo="Typo.subtitle2">Partager ma collection avec mes amis</MudText>
+                <MudText Typo="Typo.caption">Vos notes, commentaires et nombre de parties sont inclus.</MudText>
+            </div>
+            <MudSwitch T="bool" Value="@(profil.VisibiliteCollection == VisibiliteCollection.Amis)"
+                       ValueChanged="PartagerAsync" Color="Color.Primary" Disabled="enCours"
+                       aria-label="Partager ma collection avec mes amis" />
+        </div>
+    }
+</div>
+
+@code {
+    private const string MessageCompteIntrouvable = "Votre compte est introuvable. Déconnectez-vous, puis reconnectez-vous.";
+
+    private ProfilDto? profil;
+    private string? erreur;
+    private bool enCours;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            profil = await Domaine.ObtenirProfilAsync(new ObtenirProfilRequete());
+
+            if (profil is null)
+            {
+                erreur = MessageCompteIntrouvable;
+            }
+        }
+        catch (Exception exception)
+        {
+            Journal.LogError(exception, "Chargement du profil impossible.");
+            erreur = "Le code d'amitié et la visibilité n'ont pas pu être chargés. Réessayez dans un instant.";
+        }
+    }
+
+    private async Task CopierAsync()
+    {
+        if (profil is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await Navigateur.InvokeVoidAsync("navigator.clipboard.writeText", FormatageCodeAmitie.EnGroupes(profil.CodeAmitie));
+            Snackbar.Add("Le code a été copié.", Severity.Success);
+        }
+        catch (JSException exception)
+        {
+            // Le navigateur peut refuser l'accès au presse-papiers.
+            Journal.LogWarning(exception, "Copie du code d'amitié refusée par le navigateur.");
+            Snackbar.Add("Le code n'a pas pu être copié. Sélectionnez-le pour le copier.", Severity.Warning);
+        }
+    }
+
+    private async Task RegenererAsync()
+    {
+        var confirme = await DialogService.ShowMessageBoxAsync(
+            title: "Générer un nouveau code ?",
+            message: "Le code actuel cessera de fonctionner. Vos amitiés et vos demandes en cours ne changent pas.",
+            yesText: "Générer",
+            cancelText: "Annuler");
+
+        if (confirme != true || profil is null)
+        {
+            return;
+        }
+
+        enCours = true;
+
+        try
+        {
+            var reponse = await Domaine.RegenererCodeAmitieAsync(new RegenererCodeAmitieRequete());
+
+            switch (reponse.Statut)
+            {
+                case StatutRegenerationCode.Regenere when reponse.CodeAmitie is { } code:
+                    profil = profil with { CodeAmitie = code };
+                    Snackbar.Add("Votre nouveau code est prêt.", Severity.Success);
+                    break;
+
+                case StatutRegenerationCode.CompteIntrouvable:
+                    Snackbar.Add(MessageCompteIntrouvable, Severity.Error);
+                    break;
+
+                default:
+                    Snackbar.Add("Le code n'a pas pu être changé. Réessayez.", Severity.Error);
+                    break;
+            }
+        }
+        catch (Exception exception)
+        {
+            Journal.LogError(exception, "Génération d'un nouveau code d'amitié impossible.");
+            Snackbar.Add("Le code n'a pas pu être changé. Réessayez dans un instant.", Severity.Error);
+        }
+        finally
+        {
+            enCours = false;
+        }
+    }
+
+    private Task PartagerAsync(bool partager) =>
+        ChangerVisibiliteAsync(partager ? VisibiliteCollection.Amis : VisibiliteCollection.Privee);
+
+    private async Task ChangerVisibiliteAsync(VisibiliteCollection visibilite)
+    {
+        if (profil is null || visibilite == profil.VisibiliteCollection)
+        {
+            return;
+        }
+
+        enCours = true;
+
+        try
+        {
+            var reponse = await Domaine.ModifierVisibiliteAsync(new ModifierVisibiliteRequete(visibilite));
+
+            if (reponse.Statut == StatutModificationVisibilite.Modifiee)
+            {
+                profil = profil with { VisibiliteCollection = visibilite };
+                Snackbar.Add("La visibilité de votre collection a été enregistrée.", Severity.Success);
+            }
+            else
+            {
+                Snackbar.Add(MessageCompteIntrouvable, Severity.Error);
+            }
+        }
+        catch (Exception exception)
+        {
+            Journal.LogError(exception, "Modification de la visibilité de la collection impossible.");
+            Snackbar.Add("La visibilité n'a pas pu être enregistrée. Réessayez dans un instant.", Severity.Error);
+        }
+        finally
+        {
+            enCours = false;
+        }
+    }
+}

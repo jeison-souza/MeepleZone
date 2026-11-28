@@ -1,0 +1,56 @@
+@using System.ComponentModel.DataAnnotations
+
+@* Saisie d'un nouveau courriel. La fenêtre ne fait que renvoyer la saisie; le domaine reste seul juge. *@
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">@(CourrielActuel is null ? "Ajouter un courriel" : "Modifier mon courriel")</MudText>
+    </TitleContent>
+    <DialogContent>
+        @if (CourrielActuel is not null)
+        {
+            <MudText Typo="Typo.body2" Class="mb-3">Courriel actuel : <strong>@CourrielActuel</strong></MudText>
+        }
+
+        <MudTextField T="string" @bind-Value="saisie" Label="Nouveau courriel" InputType="InputType.Email"
+                      Variant="Variant.Outlined" Immediate="true" AutoFocus="true" Validation="validation"
+                      OnKeyDown="SurTouche" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Annuler">Annuler</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="!PeutEnregistrer" OnClick="Enregistrer">
+            Enregistrer
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private readonly EmailAddressAttribute validation = new() { ErrorMessage = "Ce courriel n'est pas valide." };
+
+    private string? saisie;
+
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public string? CourrielActuel { get; set; }
+
+    private bool PeutEnregistrer => !string.IsNullOrWhiteSpace(saisie) && validation.IsValid(saisie.Trim());
+
+    private void SurTouche(KeyboardEventArgs evenement)
+    {
+        if (evenement.Key == "Enter")
+        {
+            Enregistrer();
+        }
+    }
+
+    private void Enregistrer()
+    {
+        if (PeutEnregistrer)
+        {
+            MudDialog.Close(DialogResult.Ok(saisie!.Trim()));
+        }
+    }
+
+    private void Annuler() => MudDialog.Cancel();
+}

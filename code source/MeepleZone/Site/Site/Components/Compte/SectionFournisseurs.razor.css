@@ -1,5 +1,5 @@
 .mz-fournisseur-liste {
-    margin-top: .75rem;
+    margin-top: .25rem;
 }
 
 .mz-fournisseur-ligne {
@@ -25,9 +25,9 @@
     overflow-wrap: anywhere;
 }
 
-/* Sépare nettement les fournisseurs déjà associés de l'action d'en ajouter un. */
+/* L'ajout est aligné à droite, comme les autres actions du profil. */
 .mz-fournisseur-ajout {
-    margin-top: 2rem;
-    padding-top: 1.5rem;
-    border-top: 1px solid #DADCE0;
+    display: flex;
+    justify-content: flex-end;
+    margin-top: .25rem;
 }
