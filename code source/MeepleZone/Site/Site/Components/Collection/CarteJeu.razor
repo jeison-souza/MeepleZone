@@ -36,12 +36,18 @@
         <div class="mz-carte-jeu-perso">
             @if (Item.Note is { } note)
             {
-                <span class="mz-carte-jeu-note" title="Ma note">
+                <span class="mz-carte-jeu-note" title="@(LectureSeule ? "Sa note" : "Ma note")">
                     <MudIcon Icon="@Icons.Material.Filled.Star" Size="Size.Small" />@note / 10
                 </span>
             }
             <span class="mz-carte-jeu-parties">@LibelleParties</span>
         </div>
+
+        @* Le commentaire n'apparaît ici que chez un ami : le propriétaire le retrouve en modifiant le jeu. *@
+        @if (LectureSeule && !string.IsNullOrWhiteSpace(Item.Commentaire))
+        {
+            <MudText Typo="Typo.body2" Class="mz-carte-jeu-commentaire mt-2">« @Item.Commentaire »</MudText>
+        }
 
         @if (Item.StatutJeu == StatutEnAttente)
         {
@@ -53,10 +59,13 @@
         }
     </MudCardContent>
 
-    <MudCardActions Class="mz-carte-jeu-actions">
-        <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Edit" OnClick="() => OnModifier.InvokeAsync(Item)">Modifier</MudButton>
-        <MudButton Size="Size.Small" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete" OnClick="() => OnRetirer.InvokeAsync(Item)">Retirer</MudButton>
-    </MudCardActions>
+    @if (!LectureSeule)
+    {
+        <MudCardActions Class="mz-carte-jeu-actions">
+            <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Edit" OnClick="() => OnModifier.InvokeAsync(Item)">Modifier</MudButton>
+            <MudButton Size="Size.Small" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete" OnClick="() => OnRetirer.InvokeAsync(Item)">Retirer</MudButton>
+        </MudCardActions>
+    }
 </MudCard>
 
 @code {
@@ -66,6 +75,10 @@
 
     [Parameter, EditorRequired]
     public ItemCollectionDto Item { get; set; } = default!;
+
+    /// <summary>Carte de la collection d'un ami : aucune action.</summary>
+    [Parameter]
+    public bool LectureSeule { get; set; }
 
     [Parameter]
     public EventCallback<ItemCollectionDto> OnModifier { get; set; }

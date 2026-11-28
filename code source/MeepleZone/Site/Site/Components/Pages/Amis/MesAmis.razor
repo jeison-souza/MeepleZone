@@ -54,6 +54,11 @@
                                 <MudText Typo="Typo.body1">@ami.NomAffichage</MudText>
                                 <MudText Typo="Typo.caption">Amitié depuis le @Date(ami.AmisDepuis)</MudText>
                             </div>
+                            @if (ami.CollectionVisible)
+                            {
+                                <MudButton Href="@($"amis/{ami.UtilisateurId}/collection")" Variant="Variant.Text" Color="Color.Primary"
+                                           Size="Size.Small" StartIcon="@Icons.Material.Filled.Casino">Voir la collection</MudButton>
+                            }
                             <MudMenu Icon="@Icons.Material.Filled.MoreVert" AriaLabel="@($"Actions pour {ami.NomAffichage}")"
                                      AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" Disabled="enCours">
                                 <MudMenuItem Icon="@Icons.Material.Filled.PersonRemove" OnClick="() => RetirerAsync(ami)">
