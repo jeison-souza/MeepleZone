@@ -20,7 +20,7 @@ L'ADR 0004 porte sur la liaison de plusieurs fournisseurs à un même compte. L'
 
 Option B. La personne peut ajouter ou modifier son courriel depuis son profil. Il est enregistré dès la saisie, et `courriel_verifie_le` est vidé jusqu'à la vérification décrite dans l'[ADR 0017](0017-verification-du-courriel.md). La saisie est refusée si le texte n'est pas un courriel valide ou si un autre compte a déjà vérifié cette adresse. Enregistrer de nouveau le même courriel ne change rien.
 
-Avant la modification d'un courriel vérifié, l'écran du profil avertit la personne, en lui présentant l'ancien et le nouveau courriel : si elle continue, le nouveau courriel devra être vérifié avant de recevoir les communications et les demandes d'amitié faites à cette adresse. Elle peut annuler, ou continuer en connaissance de cause. L'ajout d'un courriel et la modification d'un courriel non vérifié sont enregistrés sans avertissement. Cet avertissement atténue les inconvénients de l'option B.
+Avant la modification d'un courriel vérifié, l'écran du profil avertit la personne, en lui présentant l'ancien et le nouveau courriel : si elle continue, elle devra vérifier le nouveau courriel avant de pouvoir recevoir les communications et les demandes d'amitié envoyées à cette adresse. Elle peut annuler, ou continuer en connaissance de cause. L'ajout d'un courriel et la modification d'un courriel non vérifié sont enregistrés sans avertissement. Cet avertissement atténue les inconvénients de l'option B.
 
 ## Conséquences
 
