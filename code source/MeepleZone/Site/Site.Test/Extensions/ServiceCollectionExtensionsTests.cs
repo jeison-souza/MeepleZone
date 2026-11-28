@@ -1,5 +1,6 @@
 using FluentAssertions;
 using MeepleZone.Domaines.Amitie;
+using MeepleZone.Domaines.Compte;
 using MeepleZone.Site.Extensions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -142,6 +143,68 @@ public class ServiceCollectionExtensionsTests
 
         // Assert
         act.Should().Throw<InvalidOperationException>();
+    }
+
+    [Fact]
+    public void ConfigurerParametresVerificationCourriel_ValeursDeclarees_LesAppliquer()
+    {
+        // Arrange
+        var configuration = CreerConfiguration(new()
+        {
+            ["VerificationCourriel:DureeValidite"] = "2.00:00:00",
+            ["VerificationCourriel:IntervalleMinimal"] = "00:05:00",
+            ["VerificationCourriel:MaximumParCompte"] = "8",
+            ["VerificationCourriel:MaximumParAdresse"] = "2"
+        });
+
+        // Act
+        var parametres = ObtenirParametresVerification(configuration);
+
+        // Assert
+        parametres.DureeValidite.Should().Be(TimeSpan.FromDays(2));
+        parametres.IntervalleMinimal.Should().Be(TimeSpan.FromMinutes(5));
+        parametres.MaximumParCompte.Should().Be(8);
+        parametres.MaximumParAdresse.Should().Be(2);
+    }
+
+    [Fact]
+    public void ConfigurerParametresVerificationCourriel_AucuneValeur_GarderCellesDeLAdr()
+    {
+        // Act
+        var parametres = ObtenirParametresVerification(CreerConfiguration(new()));
+
+        // Assert
+        parametres.DureeValidite.Should().Be(TimeSpan.FromHours(24));
+        parametres.MaximumParCompte.Should().Be(5);
+    }
+
+    [Theory]
+    [InlineData("DureeValidite", "00:00:00")]
+    [InlineData("IntervalleMinimal", "-00:01:00")]
+    [InlineData("MaximumParCompte", "0")]
+    [InlineData("MaximumParAdresse", "-1")]
+    [InlineData("DureeValidite", "demain")]
+    public void ConfigurerParametresVerificationCourriel_ValeurInvalide_LeverInvalidOperationException(string cle, string valeur)
+    {
+        // Arrange
+        var configuration = CreerConfiguration(new()
+        {
+            [$"VerificationCourriel:{cle}"] = valeur
+        });
+
+        // Act
+        var act = () => new ServiceCollection().ConfigurerParametresVerificationCourriel(configuration);
+
+        // Assert
+        act.Should().Throw<InvalidOperationException>();
+    }
+
+    private static ParametresVerificationCourriel ObtenirParametresVerification(IConfiguration configuration)
+    {
+        var services = new ServiceCollection();
+        services.ConfigurerParametresVerificationCourriel(configuration);
+
+        return services.BuildServiceProvider().GetRequiredService<ParametresVerificationCourriel>();
     }
 
     private static ParametresAmitie ObtenirParametresAmitie(IConfiguration configuration)

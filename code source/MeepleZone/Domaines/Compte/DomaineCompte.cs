@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 namespace MeepleZone.Domaines.Compte;
 
 public class DomaineCompte(
+    IGestionnaireRequete<DemanderVerificationCourrielReponse, DemanderVerificationCourrielRequete> gestionnaireDemanderVerificationCourriel,
     IGestionnaireRequete<EnregistrerCourrielReponse, EnregistrerCourrielRequete> gestionnaireEnregistrerCourriel,
     IGestionnaireRequete<GererConnexionReponse, GererConnexionRequete> gestionnaireGererConnexion,
     IGestionnaireRequete<IReadOnlyList<ConnexionDto>, ListerConnexionsRequete> gestionnaireListerConnexions,
@@ -16,6 +17,8 @@ public class DomaineCompte(
     IGestionnaireRequete<SupprimerCompteReponse, SupprimerCompteRequete> gestionnaireSupprimerCompte)
     : IDomaineCompte
 {
+    private readonly IGestionnaireRequete<DemanderVerificationCourrielReponse, DemanderVerificationCourrielRequete> _gestionnaireDemanderVerificationCourriel = gestionnaireDemanderVerificationCourriel;
+
     private readonly IGestionnaireRequete<EnregistrerCourrielReponse, EnregistrerCourrielRequete> _gestionnaireEnregistrerCourriel = gestionnaireEnregistrerCourriel;
 
     private readonly IGestionnaireRequete<GererConnexionReponse, GererConnexionRequete> _gestionnaireGererConnexion = gestionnaireGererConnexion;
@@ -31,6 +34,11 @@ public class DomaineCompte(
     private readonly IGestionnaireRequete<RegenererCodeAmitieReponse, RegenererCodeAmitieRequete> _gestionnaireRegenererCodeAmitie = gestionnaireRegenererCodeAmitie;
 
     private readonly IGestionnaireRequete<SupprimerCompteReponse, SupprimerCompteRequete> _gestionnaireSupprimerCompte = gestionnaireSupprimerCompte;
+
+    public Task<DemanderVerificationCourrielReponse> DemanderVerificationCourrielAsync(DemanderVerificationCourrielRequete requete)
+    {
+        return _gestionnaireDemanderVerificationCourriel.TraiterAsync(requete);
+    }
 
     public Task<EnregistrerCourrielReponse> EnregistrerCourrielAsync(EnregistrerCourrielRequete requete)
     {
