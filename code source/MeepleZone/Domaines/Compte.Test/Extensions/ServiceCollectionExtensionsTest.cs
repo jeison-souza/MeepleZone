@@ -34,6 +34,8 @@ public class ServiceCollectionExtensionsTest : BaseTest<ServiceCollection>
         InstanceTest.AddSingleton<TimeProvider>(FakeTimeProvider);
         InstanceTest.AddSingleton<IDepotCompte>(_depotCompte.FakedObject);
         InstanceTest.AddSingleton<IUtilisateurCourant>(_utilisateurCourant.FakedObject);
+        InstanceTest.AddSingleton<IDepotVerification>(CreerFausse<IDepotVerification>().FakedObject);
+        InstanceTest.AddSingleton<IEnvoiCourrielVerification>(CreerFausse<IEnvoiCourrielVerification>().FakedObject);
 
         // Act
         var result = InstanceTest.AjouterDomaineCompte();
@@ -43,6 +45,8 @@ public class ServiceCollectionExtensionsTest : BaseTest<ServiceCollection>
         using var portee = fournisseur.CreateScope();
         portee.ServiceProvider.GetRequiredService<IDomaineCompte>().Should().BeOfType<DomaineCompte>();
         portee.ServiceProvider.GetRequiredService<IGenerateurCodeAmitie>().Should().BeOfType<GenerateurCodeAmitie>();
+        portee.ServiceProvider.GetRequiredService<ParametresVerificationCourriel>().MaximumParAdresse.Should().Be(3);
+        portee.ServiceProvider.GetRequiredService<IGestionnaireRequete<DemanderVerificationCourrielReponse, DemanderVerificationCourrielRequete>>().Should().BeOfType<GestionnaireRequeteDemanderVerificationCourriel>();
         portee.ServiceProvider.GetRequiredService<IGestionnaireRequete<EnregistrerCourrielReponse, EnregistrerCourrielRequete>>().Should().BeOfType<GestionnaireRequeteEnregistrerCourriel>();
         portee.ServiceProvider.GetRequiredService<IGestionnaireRequete<GererConnexionReponse, GererConnexionRequete>>().Should().BeOfType<GestionnaireRequeteGererConnexion>();
         portee.ServiceProvider.GetRequiredService<IGestionnaireRequete<IReadOnlyList<ConnexionDto>, ListerConnexionsRequete>>().Should().BeOfType<GestionnaireRequeteListerConnexions>();

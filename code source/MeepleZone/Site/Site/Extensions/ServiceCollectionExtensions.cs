@@ -1,4 +1,5 @@
 using MeepleZone.Domaines.Amitie;
+using MeepleZone.Domaines.Compte;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -15,6 +16,29 @@ public static class ServiceCollectionExtensions
     public const string SectionEnTetesTransmis = "EnTetesTransmis";
     public const string SectionProtectionDonnees = "ProtectionDonnees";
     public const string SectionAmitie = "Amitie";
+    public const string SectionVerificationCourriel = "VerificationCourriel";
+
+    /// <summary>
+    /// Lit les paramètres de la vérification du courriel (section <c>VerificationCourriel</c>). Les valeurs absentes
+    /// sont celles du domaine. Une durée ou un nombre nul ou négatif empêche le démarrage.
+    /// </summary>
+    public static IServiceCollection ConfigurerParametresVerificationCourriel(this IServiceCollection services, IConfiguration configuration)
+    {
+        var parametres = configuration.GetSection(SectionVerificationCourriel).Get<ParametresVerificationCourriel>()
+            ?? new ParametresVerificationCourriel();
+
+        if (parametres.DureeValidite <= TimeSpan.Zero
+            || parametres.IntervalleMinimal <= TimeSpan.Zero
+            || parametres.MaximumParCompte < 1
+            || parametres.MaximumParAdresse < 1)
+        {
+            throw new InvalidOperationException($"{SectionVerificationCourriel} : les durées et les maximums doivent être positifs.");
+        }
+
+        services.AddSingleton(parametres);
+
+        return services;
+    }
 
     /// <summary>
     /// Lit les paramètres des amitiés (<c>Amitie:LimiteDemandesEnvoyees</c>). Sans valeur, celle du domaine s'applique.
