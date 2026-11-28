@@ -1,12 +1,20 @@
 /* Sépare nettement la zone de danger du reste du profil. */
 .mz-zone-danger {
-    margin-top: 2rem;
     padding: 1.25rem;
     border: 1px solid var(--mud-palette-error);
     border-radius: 8px;
-    text-align: left;
+    background: var(--mud-palette-surface);
 }
 
 .mz-zone-danger ::deep .mz-zone-danger-titre {
     color: var(--mud-palette-error);
+}
+
+.mz-zone-danger-ligne {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
 }

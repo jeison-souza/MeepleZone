@@ -1,0 +1,20 @@
+/* Courriel à gauche, actions à droite; les actions passent dessous quand la place manque. */
+.mz-courriel-ligne {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.mz-courriel-ligne ::deep .mz-courriel-valeur {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.mz-courriel-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: auto;
+}

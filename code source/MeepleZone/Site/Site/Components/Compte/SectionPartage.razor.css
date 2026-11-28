@@ -1,0 +1,33 @@
+/* Code à gauche, actions à droite. */
+.mz-code-ligne {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+/* Police à chasse fixe : les caractères proches se distinguent mieux. */
+.mz-code-valeur {
+    padding: 0.3rem 0.75rem;
+    border: 1px dashed var(--mud-palette-primary);
+    border-radius: 8px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    user-select: all;
+}
+
+.mz-code-actions {
+    display: flex;
+    margin-left: auto;
+}
+
+.mz-partage-ligne {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}

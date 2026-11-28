@@ -8,8 +8,8 @@
 @inject ILogger<SectionFournisseurs> Journal
 
 @* Fournisseurs de connexion liés au compte, et possibilité d'en associer un autre. La liaison elle-même se fait par /liaison/{fournisseur}. *@
-<div class="mt-6 text-left">
-    <MudText Typo="Typo.h6" HtmlTag="h2">Fournisseurs associés</MudText>
+<div>
+    <MudText Typo="Typo.subtitle2" HtmlTag="h3">Connexions</MudText>
 
     @if (Resultat is { } resultat)
     {
@@ -35,8 +35,8 @@
                 <div class="mz-fournisseur-ligne">
                     <IconeFournisseur Nom="@lie.Fournisseur" Class="mz-fournisseur-icone" />
                     <div class="mz-fournisseur-texte">
-                        <MudText Typo="Typo.subtitle1">@(lie.Courriel ?? lie.Fournisseur)</MudText>
-                        <MudText Typo="Typo.body2">@lie.Fournisseur · associé le @lie.CreeLe.ToLocalTime().ToString("d MMMM yyyy", Culture)</MudText>
+                        <MudText Typo="Typo.body1">@(lie.Courriel ?? lie.Fournisseur)</MudText>
+                        <MudText Typo="Typo.caption">@lie.Fournisseur · associé le @lie.CreeLe.ToLocalTime().ToString("d MMMM yyyy", Culture)</MudText>
                     </div>
                 </div>
             }
@@ -44,8 +44,8 @@
 
         @* Plusieurs connexions du même fournisseur sont permises : le choix du fournisseur se fait dans le dialogue. *@
         <div class="mz-fournisseur-ajout">
-            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
-                       OnClick="AssocierAsync">Associer un nouveau fournisseur</MudButton>
+            <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add"
+                       OnClick="AssocierAsync">Associer un fournisseur</MudButton>
         </div>
     }
 </div>

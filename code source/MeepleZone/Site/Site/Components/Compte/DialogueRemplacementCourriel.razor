@@ -1,0 +1,39 @@
+@* Avertissement avant de remplacer un courriel vérifié (ADR 0016). Les deux adresses sont présentées pour que
+   la personne relise sa saisie. Annuler est le bouton principal et reçoit le focus : une touche Entrée
+   involontaire ne remplace rien. *@
+<MudDialog DefaultFocus="DefaultFocus.FirstChild">
+    <TitleContent>
+        <MudText Typo="Typo.h6">Modifier le courriel ?</MudText>
+    </TitleContent>
+    <DialogContent>
+        <div class="mz-courriel-compare">
+            <MudText Typo="Typo.body2">Courriel actuel : @Ancien</MudText>
+            <MudText Typo="Typo.body1" Class="mt-1">Nouveau courriel : <strong>@Nouveau</strong></MudText>
+        </div>
+        <div class="mz-avertissement mt-4">
+            <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined">
+                Si vous continuez, vous devrez vérifier le nouveau courriel avant de pouvoir recevoir les
+                communications et les demandes d'amitié envoyées à cette adresse.
+            </MudAlert>
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Annuler">Annuler</MudButton>
+        <MudButton OnClick="Continuer">Continuer</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public string Ancien { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Nouveau { get; set; } = string.Empty;
+
+    private void Continuer() => MudDialog.Close(DialogResult.Ok(true));
+
+    private void Annuler() => MudDialog.Cancel();
+}

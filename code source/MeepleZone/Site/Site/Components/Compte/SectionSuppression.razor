@@ -15,13 +15,15 @@
         <MudAlert Severity="Severity.Error" Variant="Variant.Filled" Class="mt-3">@message</MudAlert>
     }
 
-    <MudText Typo="Typo.body2" Class="mt-2">
-        La suppression efface vos données personnelles et votre collection. Elle est définitive : il est impossible de la défaire.
-        <MudLink Href="/aide/suppression-compte">Que se passe-t-il exactement ?</MudLink>
-    </MudText>
+    <div class="mz-zone-danger-ligne">
+        <MudText Typo="Typo.body2" Class="mz-zone-danger-texte">
+            Action irréversible.
+            <MudLink Href="/aide/suppression-compte">Que se passe-t-il exactement ?</MudLink>
+        </MudText>
 
-    <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.DeleteForever"
-               Class="mt-4" OnClick="OuvrirAsync">Supprimer mon compte…</MudButton>
+        <MudButton Variant="Variant.Text" Color="Color.Error" Size="Size.Small" StartIcon="@Icons.Material.Filled.DeleteForever"
+                   Class="ml-auto" OnClick="OuvrirAsync">Supprimer mon compte…</MudButton>
+    </div>
 </div>
 
 @code {

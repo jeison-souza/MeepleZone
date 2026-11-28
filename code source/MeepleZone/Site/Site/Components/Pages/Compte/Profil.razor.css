@@ -1,0 +1,11 @@
+.mz-profil-entete {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin: 1.25rem 0 1.5rem;
+}
+
+.mz-profil-entete ::deep .mz-profil-nom {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}

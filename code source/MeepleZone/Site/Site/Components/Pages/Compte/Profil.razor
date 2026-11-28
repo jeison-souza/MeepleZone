@@ -8,19 +8,25 @@
 
 <MudContainer MaxWidth="MaxWidth.Small" Class="my-8">
     <AuthorizeView Context="authentification">
-        <MudPaper Elevation="2" Class="pa-6 d-flex flex-column align-center text-center">
-            <AvatarUtilisateur Nom="@authentification.User.NomAffichage()" Id="@authentification.User.Id()" Size="Size.Large" Class="mb-3" />
-            <MudText Typo="Typo.h4" HtmlTag="h1">Mon profil</MudText>
-            <MudText Typo="Typo.h6" Class="mt-2">@(authentification.User.NomAffichage() ?? "Mon compte")</MudText>
-            @if (authentification.User.Courriel() is { } courriel)
-            {
-                <MudText Typo="Typo.body2" Class="mz-profil-courriel">@courriel</MudText>
-            }
+        <MudText Typo="Typo.h4" HtmlTag="h1">Mon profil</MudText>
+
+        <div class="mz-profil-entete">
+            <AvatarUtilisateur Nom="@authentification.User.NomAffichage()" Id="@authentification.User.Id()" Size="Size.Large" />
+            <MudText Typo="Typo.h6" Class="mz-profil-nom">@(authentification.User.NomAffichage() ?? "Mon compte")</MudText>
+        </div>
+
+        <MudPaper Elevation="2" Class="pa-5 mb-4">
+            <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-3">Compte</MudText>
+            <LigneCourriel />
+            <MudDivider Class="my-4" />
             <SectionFournisseurs />
-            <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="mt-6">
-                La gestion de la photo et du courriel n'est pas encore disponible.
-            </MudAlert>
-            <SectionSuppression />
         </MudPaper>
+
+        <MudPaper Elevation="2" Class="pa-5 mb-4">
+            <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-3">Amis et partage</MudText>
+            <SectionPartage />
+        </MudPaper>
+
+        <SectionSuppression />
     </AuthorizeView>
 </MudContainer>

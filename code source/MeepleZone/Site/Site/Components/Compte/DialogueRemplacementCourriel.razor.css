@@ -1,0 +1,17 @@
+/* Une longue adresse passe à la ligne au lieu de déborder. */
+.mz-courriel-compare {
+    overflow-wrap: anywhere;
+}
+
+/* Icône centrée sur la hauteur du texte, et lignes de longueurs équilibrées. */
+.mz-avertissement ::deep .mud-alert-position {
+    align-items: center;
+}
+
+.mz-avertissement ::deep .mud-alert-icon {
+    align-self: center;
+}
+
+.mz-avertissement ::deep .mud-alert-message {
+    text-wrap: balance;
+}
