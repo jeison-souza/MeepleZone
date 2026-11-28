@@ -303,6 +303,11 @@ h1:focus {
     font-weight: 600;
 }
 
+.mz-carte-jeu-commentaire {
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
 .mz-carte-jeu-actions {
     justify-content: space-between;
 }

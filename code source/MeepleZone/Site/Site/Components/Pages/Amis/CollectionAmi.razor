@@ -1,0 +1,228 @@
+@page "/amis/{AmiId:guid}/collection"
+@using MeepleZone.Domaines.Collection
+@using MeepleZone.Domaines.Collection.Contrats.Enums
+@using MeepleZone.Domaines.Collection.Contrats.Modeles
+@using MeepleZone.Site.Collection
+@using MeepleZone.Site.Components.Collection
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.Extensions.Logging
+@attribute [Authorize]
+@inject IDomaineCollection Domaine
+@inject ILogger<CollectionAmi> Journal
+
+<PageTitle>MeepleZone - Collection d'un ami</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="my-8">
+    <MudButton Href="amis" Variant="Variant.Text" Size="Size.Small" StartIcon="@Icons.Material.Filled.ArrowBack">Amis</MudButton>
+
+    @if (indisponible)
+    {
+        <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="mt-4">
+            Cette collection n'est pas disponible.
+        </MudAlert>
+    }
+    else if (chargementInitial)
+    {
+        <MudProgressLinear Indeterminate="true" Class="mt-4" />
+    }
+    else
+    {
+        @if (nomAmi is not null)
+        {
+            <MudText Typo="Typo.h4" HtmlTag="h1" Class="mt-2">Collection de @nomAmi</MudText>
+
+            @if (!echec)
+            {
+                <MudText Typo="Typo.body2" Class="mz-collection-compteur">@LibelleTotal</MudText>
+            }
+        }
+
+        <MudTextField T="string" Value="recherche" ValueChanged="SurChangementRechercheAsync" Label="Rechercher par nom"
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                      Immediate="true" DebounceInterval="350" Clearable="true" Class="mt-4 mb-2" />
+
+        <div class="mz-collection-filtres-barre">
+            <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.FilterList"
+                       OnClick="() => panneauOuvert = !panneauOuvert">
+                @(filtres.NombreCriteres > 0 ? $"Filtres ({filtres.NombreCriteres})" : "Filtres")
+            </MudButton>
+
+            @foreach (var chip in filtres.Chips(nomsModes, nomsMecaniques))
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Primary" OnClose="() => ChangerFiltresAsync(filtres.Sans(chip.Cle))">@chip.Libelle</MudChip>
+            }
+
+            @if (filtres.EstActif)
+            {
+                <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="EffacerFiltresAsync">Effacer les filtres</MudButton>
+            }
+        </div>
+
+        <MudCollapse Expanded="panneauOuvert" Class="mb-4">
+            <PanneauFiltresCollection Filtres="filtres" FiltresChanged="ChangerFiltresAsync" Modes="modes" Mecaniques="mecaniques" />
+        </MudCollapse>
+
+        <div class="mb-4"></div>
+
+        @if (echec)
+        {
+            <MudAlert Severity="Severity.Error" Variant="Variant.Outlined">
+                La collection n'a pas pu être chargée.
+                <MudButton Size="Size.Small" Class="ml-2" OnClick="ChargerAsync">Réessayer</MudButton>
+            </MudAlert>
+        }
+        else if (items.Count == 0)
+        {
+            <MudText Typo="Typo.body1">
+                @(filtres.EstActif || !string.IsNullOrWhiteSpace(recherche)
+                    ? "Aucun jeu de cette collection ne correspond à ces critères."
+                    : "Cette collection ne contient aucun jeu à afficher.")
+            </MudText>
+        }
+        else
+        {
+            <div class="mz-grille-jeux">
+                @foreach (var item in items)
+                {
+                    <CarteJeu @key="item.PossessionId" Item="item" LectureSeule="true" />
+                }
+            </div>
+
+            @if (NombrePages > 1)
+            {
+                <div class="mz-collection-pagination">
+                    <MudPagination Count="NombrePages" Selected="page" SelectedChanged="ChangerPageAsync" />
+                </div>
+            }
+        }
+    }
+</MudContainer>
+
+@code {
+    private const int TaillePage = 8;
+
+    private IReadOnlyList<ItemCollectionDto> items = [];
+    private int total;
+    private int page = 1;
+    private string? recherche;
+    private string? nomAmi;
+    private bool chargementInitial = true;
+    private bool echec;
+    private bool indisponible;
+    private Guid? amiCharge;
+
+    // Les filtres restent dans la page : ils ne sont pas repris dans l'adresse.
+    private FiltresCollection filtres = new();
+    private bool panneauOuvert;
+    private IReadOnlyList<ModeJeuDto> modes = [];
+    private IReadOnlyList<MecaniqueDto> mecaniques = [];
+    private IReadOnlyDictionary<Guid, string> nomsModes = new Dictionary<Guid, string>();
+    private IReadOnlyDictionary<Guid, string> nomsMecaniques = new Dictionary<Guid, string>();
+
+    [Parameter]
+    public Guid AmiId { get; set; }
+
+    private int NombrePages => (int)Math.Ceiling(total / (double)TaillePage);
+
+    private string LibelleTotal => total switch
+    {
+        0 => "Aucun jeu",
+        1 => "1 jeu",
+        _ => $"{total} jeux"
+    };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (amiCharge == AmiId)
+        {
+            return;
+        }
+
+        amiCharge = AmiId;
+        page = 1;
+        recherche = null;
+        nomAmi = null;
+        filtres = new FiltresCollection();
+        chargementInitial = true;
+        indisponible = false;
+
+        await ChargerListesAsync();
+        await ChargerAsync();
+    }
+
+    private async Task ChargerListesAsync()
+    {
+        try
+        {
+            modes = await Domaine.ListerModesJeuAsync(new ListerModesJeuRequete());
+            mecaniques = await Domaine.ListerMecaniquesAsync(new ListerMecaniquesRequete());
+            nomsModes = modes.ToDictionary(m => m.ModeJeuId, m => m.Nom);
+            nomsMecaniques = mecaniques.ToDictionary(m => m.MecaniqueId, m => m.Nom);
+        }
+        catch (Exception exception)
+        {
+            // Les filtres numériques restent utilisables sans ces deux listes.
+            Journal.LogError(exception, "Chargement des modes de jeu et des mécaniques impossible.");
+        }
+    }
+
+    private async Task ChargerAsync()
+    {
+        try
+        {
+            var reponse = await Domaine.ListerCollectionAmiAsync(new ListerCollectionAmiRequete(
+                AmiId, string.IsNullOrWhiteSpace(recherche) ? null : recherche.Trim(), page, TaillePage, filtres.VersContrat()));
+
+            // L'amitié ou le partage peut cesser pendant la consultation : plus rien n'est alors affiché.
+            if (reponse.Statut != StatutCollectionAmi.Disponible)
+            {
+                indisponible = true;
+                items = [];
+                return;
+            }
+
+            if (reponse.Items.Count == 0 && page > 1)
+            {
+                page--;
+                await ChargerAsync();
+                return;
+            }
+
+            nomAmi = reponse.NomAmi;
+            items = reponse.Items;
+            total = reponse.Total;
+            echec = false;
+        }
+        catch (Exception exception)
+        {
+            Journal.LogError(exception, "Chargement de la collection d'un ami impossible.");
+            echec = true;
+        }
+        finally
+        {
+            chargementInitial = false;
+        }
+    }
+
+    private async Task ChangerFiltresAsync(FiltresCollection nouveaux)
+    {
+        filtres = nouveaux;
+        page = 1;
+        await ChargerAsync();
+    }
+
+    private Task EffacerFiltresAsync() => ChangerFiltresAsync(new FiltresCollection());
+
+    private async Task SurChangementRechercheAsync(string? valeur)
+    {
+        recherche = valeur;
+        page = 1;
+        await ChargerAsync();
+    }
+
+    private async Task ChangerPageAsync(int nouvellePage)
+    {
+        page = nouvellePage;
+        await ChargerAsync();
+    }
+}
