@@ -36,6 +36,8 @@
     </Folder>
     <Folder Name="/Domaines/Amitie/">
         <Project Path="Domaines/Amitie.Contrats/MeepleZone.Domaines.Amitie.Contrats.csproj" />
+        <Project Path="Domaines/Amitie.Test/MeepleZone.Domaines.Amitie.Test.csproj" />
+        <Project Path="Domaines/Amitie/MeepleZone.Domaines.Amitie.csproj" />
     </Folder>
     <Folder Name="/Site/">
         <Project Path="Site/Site.Client/MeepleZone.Site.Client.csproj" />
