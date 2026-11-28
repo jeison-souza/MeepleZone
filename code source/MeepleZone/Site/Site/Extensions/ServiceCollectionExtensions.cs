@@ -1,8 +1,10 @@
+using MeepleZone.Domaines.Amitie;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using System;
 using System.IO;
 using System.Net;
 
@@ -12,6 +14,24 @@ public static class ServiceCollectionExtensions
 {
     public const string SectionEnTetesTransmis = "EnTetesTransmis";
     public const string SectionProtectionDonnees = "ProtectionDonnees";
+    public const string SectionAmitie = "Amitie";
+
+    /// <summary>
+    /// Lit les paramètres des amitiés (<c>Amitie:LimiteDemandesEnvoyees</c>). Sans valeur, celle du domaine s'applique.
+    /// Une valeur inférieure à 1 empêche le démarrage.
+    /// </summary>
+    public static IServiceCollection ConfigurerParametresAmitie(this IServiceCollection services, IConfiguration configuration)
+    {
+        var limite = configuration.GetValue<int?>($"{SectionAmitie}:{nameof(ParametresAmitie.LimiteDemandesEnvoyees)}");
+        if (limite < 1)
+        {
+            throw new InvalidOperationException($"{SectionAmitie}:{nameof(ParametresAmitie.LimiteDemandesEnvoyees)} doit valoir au moins 1.");
+        }
+
+        services.AddSingleton(limite is int valeur ? new ParametresAmitie { LimiteDemandesEnvoyees = valeur } : new ParametresAmitie());
+
+        return services;
+    }
 
     /// <summary>
     /// Fait confiance aux en-têtes <c>X-Forwarded-For</c> et <c>X-Forwarded-Proto</c> seulement quand ils viennent

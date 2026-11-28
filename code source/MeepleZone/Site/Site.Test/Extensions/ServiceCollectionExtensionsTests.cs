@@ -1,10 +1,12 @@
 using FluentAssertions;
+using MeepleZone.Domaines.Amitie;
 using MeepleZone.Site.Extensions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using System;
 using System.Collections.Generic;
 using System.Net;
 using Xunit;
@@ -93,6 +95,61 @@ public class ServiceCollectionExtensionsTests
         // Assert
         options.XmlRepository.Should().NotBeNull();
         options.XmlRepository!.Should().BeOfType<Microsoft.AspNetCore.DataProtection.Repositories.FileSystemXmlRepository>();
+    }
+
+    [Theory]
+    [InlineData("1", 1)]
+    [InlineData("12", 12)]
+    public void ConfigurerParametresAmitie_LimiteDeclaree_LAppliquer(string valeur, int attendue)
+    {
+        // Arrange
+        var configuration = CreerConfiguration(new()
+        {
+            ["Amitie:LimiteDemandesEnvoyees"] = valeur
+        });
+
+        // Act
+        var parametres = ObtenirParametresAmitie(configuration);
+
+        // Assert
+        parametres.LimiteDemandesEnvoyees.Should().Be(attendue);
+    }
+
+    [Fact]
+    public void ConfigurerParametresAmitie_AucuneValeur_GarderLaLimiteDeCinq()
+    {
+        // Act
+        var parametres = ObtenirParametresAmitie(CreerConfiguration(new()));
+
+        // Assert
+        parametres.LimiteDemandesEnvoyees.Should().Be(5);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1")]
+    [InlineData("cinq")]
+    public void ConfigurerParametresAmitie_ValeurInvalide_LeverInvalidOperationException(string valeur)
+    {
+        // Arrange
+        var configuration = CreerConfiguration(new()
+        {
+            ["Amitie:LimiteDemandesEnvoyees"] = valeur
+        });
+
+        // Act
+        var act = () => new ServiceCollection().ConfigurerParametresAmitie(configuration);
+
+        // Assert
+        act.Should().Throw<InvalidOperationException>();
+    }
+
+    private static ParametresAmitie ObtenirParametresAmitie(IConfiguration configuration)
+    {
+        var services = new ServiceCollection();
+        services.ConfigurerParametresAmitie(configuration);
+
+        return services.BuildServiceProvider().GetRequiredService<ParametresAmitie>();
     }
 
     private static IConfiguration CreerConfiguration(Dictionary<string, string?> valeurs)
