@@ -8,6 +8,8 @@ public interface IDomaineCollection
 {
     Task<ListerCollectionReponse> ListerCollectionAsync(ListerCollectionRequete requete);
 
+    Task<ListerCollectionAmiReponse> ListerCollectionAmiAsync(ListerCollectionAmiRequete requete);
+
     Task<RechercherJeuxReponse> RechercherJeuxAsync(RechercherJeuxRequete requete);
 
     Task<AjouterJeuReponse> AjouterJeuAsync(AjouterJeuRequete requete);

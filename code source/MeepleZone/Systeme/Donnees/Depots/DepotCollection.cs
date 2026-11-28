@@ -2,6 +2,7 @@ using MeepleZone.Systeme.Depots;
 using MeepleZone.Systeme.Depots.Enums;
 using MeepleZone.Systeme.Depots.Modeles;
 using MeepleZone.Systeme.Entites;
+using MeepleZone.Systeme.Entites.Constantes;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using System;
@@ -42,13 +43,44 @@ public class DepotCollection(IDbContextFactory<MeepleZoneContexte> fabrique) : I
 
     private readonly IDbContextFactory<MeepleZoneContexte> _fabrique = fabrique;
 
-    public async Task<PageDeResultats<ResultatPossession>> ListerPossessionsAsync(Guid utilisateurId, string? recherche, FiltrePossessions? filtre, int saut, int prendre)
+    public Task<PageDeResultats<ResultatPossession>> ListerPossessionsAsync(Guid utilisateurId, string? recherche, FiltrePossessions? filtre, int saut, int prendre)
+    {
+        return ListerAsync(utilisateurId, jeuxValidesSeulement: false, recherche, filtre, saut, prendre);
+    }
+
+    public Task<PageDeResultats<ResultatPossession>> ListerPossessionsPartageesAsync(Guid proprietaireId, string? recherche, FiltrePossessions? filtre, int saut, int prendre)
+    {
+        return ListerAsync(proprietaireId, jeuxValidesSeulement: true, recherche, filtre, saut, prendre);
+    }
+
+    public async Task<string?> TrouverNomAmiPartageantAsync(Guid utilisateurId, Guid amiId)
+    {
+        await using var contexte = await _fabrique.CreateDbContextAsync();
+
+        // La paire d'amis est cherchée dans les deux sens : son ordre est une règle du domaine des amitiés.
+        return await contexte.Utilisateurs
+            .AsNoTracking()
+            .Where(u => u.Id == amiId
+                && u.VisibiliteCollection == VisibilitesCollection.Amis
+                && contexte.Amities.Any(a => (a.UtilisateurAId == utilisateurId && a.UtilisateurBId == amiId)
+                    || (a.UtilisateurAId == amiId && a.UtilisateurBId == utilisateurId)))
+            .Select(u => u.NomAffichage)
+            .FirstOrDefaultAsync();
+    }
+
+    private async Task<PageDeResultats<ResultatPossession>> ListerAsync(
+        Guid utilisateurId, bool jeuxValidesSeulement, string? recherche, FiltrePossessions? filtre, int saut, int prendre)
     {
         await using var contexte = await _fabrique.CreateDbContextAsync();
 
         var possessions = contexte.Possessions
             .AsNoTracking()
             .Where(p => p.UtilisateurId == utilisateurId);
+
+        if (jeuxValidesSeulement)
+        {
+            possessions = possessions.Where(p => p.Jeu!.Statut == StatutValide);
+        }
 
         if (!string.IsNullOrWhiteSpace(recherche))
         {

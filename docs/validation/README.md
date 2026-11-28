@@ -23,6 +23,7 @@ Les tests unitaires du projet n'utilisent pas de base de données ([ADR 0008](..
 | [`15-courriel-verifie.sql`](15-courriel-verifie.sql) | Unicité du seul courriel vérifié ([ADR 0004](../adr/0004-liaison-comptes-fournisseurs.md), règle 1) : index partiel, copies non vérifiées acceptées, un seul compte par courriel vérifié sans égard à la casse, adresse libérée au changement, recherche d'un courriel à la création d'un compte | 14 |
 | [`16-demande-verification.sql`](16-demande-verification.sql) | Table `demande_verification` ([ADR 0017](../adr/0017-verification-du-courriel.md)) : valeurs par défaut, échéance, demandes répétées acceptées, courriel sans égard à la casse, contraintes `CHECK`, clé étrangère, index et suppression en cascade | 18 |
 | [`17-amities-depot.sql`](17-amities-depot.sql) | Requêtes du dépôt des amitiés : ordre des identifiants, recherche par courriel vérifié, demandes reçues et envoyées, changement d'état et annulation limités à la bonne personne, acceptation, liste et retrait des amis | 12 |
+| [`18-collection-ami.sql`](18-collection-ami.sql) | Collection d'un ami : accès réservé aux amis d'une personne qui partage sa collection, liste limitée aux jeux validés, accès retiré dès que la visibilité ou l'amitié change | 10 |
 
 ## Exécution
 
@@ -34,11 +35,11 @@ Chaque script fonctionne dans une transaction qui se termine par un `ROLLBACK` :
 
 ## Dernière exécution
 
-Les 321 cas ont été exécutés du 11 au 28 novembre 2026 contre la base de développement, chacun après l'application des migrations qu'il vérifie. Tous sont conformes. Une première exécution a échoué sur un problème de droits : les tables du catalogue et de `possession` avaient été créées avec un compte d'administration, ce qui les rendait inaccessibles au compte de l'application. Le script a révélé l'erreur, qui a été corrigée (propriétaire et privilèges) avant que le site ne s'en serve.
+Les 331 cas ont été exécutés du 11 au 28 novembre 2026 contre la base de développement, chacun après l'application des migrations qu'il vérifie. Tous sont conformes. Une première exécution a échoué sur un problème de droits : les tables du catalogue et de `possession` avaient été créées avec un compte d'administration, ce qui les rendait inaccessibles au compte de l'application. Le script a révélé l'erreur, qui a été corrigée (propriétaire et privilèges) avant que le site ne s'en serve.
 
 La migration des amitiés, vérifiée par `14-amities.sql` le 27 novembre, a été appliquée par l'application à son démarrage. Ce script a été exécuté de nouveau le 27 novembre, après l'ajout de la colonne `demande_amitie.code_destinataire`.
 
-La migration qui limite l'unicité aux courriels vérifiés a été appliquée par l'application à son démarrage, puis vérifiée le 28 novembre par `08-comptes-techniques.sql` et `15-courriel-verifie.sql`. La migration de la table `demande_verification` a été appliquée de la même façon, puis vérifiée le 28 novembre par `16-demande-verification.sql`. Les requêtes du dépôt des amitiés ont été vérifiées le 28 novembre par `17-amities-depot.sql`.
+La migration qui limite l'unicité aux courriels vérifiés a été appliquée par l'application à son démarrage, puis vérifiée le 28 novembre par `08-comptes-techniques.sql` et `15-courriel-verifie.sql`. La migration de la table `demande_verification` a été appliquée de la même façon, puis vérifiée le 28 novembre par `16-demande-verification.sql`. Les requêtes du dépôt des amitiés ont été vérifiées le 28 novembre par `17-amities-depot.sql`, et la consultation de la collection d'un ami par `18-collection-ami.sql`.
 
 ## Ce que ces scripts ne prouvent pas
 

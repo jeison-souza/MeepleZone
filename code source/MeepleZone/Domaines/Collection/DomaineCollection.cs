@@ -10,6 +10,7 @@ public class DomaineCollection(
     IGestionnaireRequete<CreerJeuReponse, CreerJeuRequete> gestionnaireCreerJeu,
     IGestionnaireRequete<IReadOnlyList<JeuResumeDto>, DetecterDoublonsRequete> gestionnaireDetecterDoublons,
     IGestionnaireRequete<ListerCollectionReponse, ListerCollectionRequete> gestionnaireCollection,
+    IGestionnaireRequete<ListerCollectionAmiReponse, ListerCollectionAmiRequete> gestionnaireCollectionAmi,
     IGestionnaireRequete<IReadOnlyList<MecaniqueDto>, ListerMecaniquesRequete> gestionnaireMecaniques,
     IGestionnaireRequete<IReadOnlyList<ModeJeuDto>, ListerModesJeuRequete> gestionnaireModesJeu,
     IGestionnaireRequete<RechercherJeuxReponse, RechercherJeuxRequete> gestionnaireRechercherJeux,
@@ -26,6 +27,8 @@ public class DomaineCollection(
     private readonly IGestionnaireRequete<RechercherJeuxReponse, RechercherJeuxRequete> _gestionnaireRechercherJeux = gestionnaireRechercherJeux;
 
     private readonly IGestionnaireRequete<ListerCollectionReponse, ListerCollectionRequete> _gestionnaireCollection = gestionnaireCollection;
+
+    private readonly IGestionnaireRequete<ListerCollectionAmiReponse, ListerCollectionAmiRequete> _gestionnaireCollectionAmi = gestionnaireCollectionAmi;
 
     private readonly IGestionnaireRequete<IReadOnlyList<MecaniqueDto>, ListerMecaniquesRequete> _gestionnaireMecaniques = gestionnaireMecaniques;
 
@@ -53,6 +56,11 @@ public class DomaineCollection(
     public Task<ListerCollectionReponse> ListerCollectionAsync(ListerCollectionRequete requete)
     {
         return _gestionnaireCollection.TraiterAsync(requete);
+    }
+
+    public Task<ListerCollectionAmiReponse> ListerCollectionAmiAsync(ListerCollectionAmiRequete requete)
+    {
+        return _gestionnaireCollectionAmi.TraiterAsync(requete);
     }
 
     public Task<IReadOnlyList<MecaniqueDto>> ListerMecaniquesAsync(ListerMecaniquesRequete requete)
