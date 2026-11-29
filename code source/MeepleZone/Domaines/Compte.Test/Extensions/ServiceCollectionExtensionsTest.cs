@@ -46,6 +46,7 @@ public class ServiceCollectionExtensionsTest : BaseTest<ServiceCollection>
         portee.ServiceProvider.GetRequiredService<IDomaineCompte>().Should().BeOfType<DomaineCompte>();
         portee.ServiceProvider.GetRequiredService<IGenerateurCodeAmitie>().Should().BeOfType<GenerateurCodeAmitie>();
         portee.ServiceProvider.GetRequiredService<ParametresVerificationCourriel>().MaximumParAdresse.Should().Be(3);
+        portee.ServiceProvider.GetRequiredService<IGestionnaireRequete<ConfirmerCourrielReponse, ConfirmerCourrielRequete>>().Should().BeOfType<GestionnaireRequeteConfirmerCourriel>();
         portee.ServiceProvider.GetRequiredService<IGestionnaireRequete<DemanderVerificationCourrielReponse, DemanderVerificationCourrielRequete>>().Should().BeOfType<GestionnaireRequeteDemanderVerificationCourriel>();
         portee.ServiceProvider.GetRequiredService<IGestionnaireRequete<EnregistrerCourrielReponse, EnregistrerCourrielRequete>>().Should().BeOfType<GestionnaireRequeteEnregistrerCourriel>();
         portee.ServiceProvider.GetRequiredService<IGestionnaireRequete<GererConnexionReponse, GererConnexionRequete>>().Should().BeOfType<GestionnaireRequeteGererConnexion>();

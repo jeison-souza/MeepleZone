@@ -6,6 +6,8 @@ namespace MeepleZone.Domaines.Compte;
 
 public interface IDomaineCompte
 {
+    Task<ConfirmerCourrielReponse> ConfirmerCourrielAsync(ConfirmerCourrielRequete requete);
+
     Task<DemanderVerificationCourrielReponse> DemanderVerificationCourrielAsync(DemanderVerificationCourrielRequete requete);
 
     Task<EnregistrerCourrielReponse> EnregistrerCourrielAsync(EnregistrerCourrielRequete requete);

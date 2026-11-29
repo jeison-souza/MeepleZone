@@ -30,9 +30,12 @@ public class DomaineCompteTest : BaseTest<DomaineCompte>
 
     private Fake<IGestionnaireRequete<DemanderVerificationCourrielReponse, DemanderVerificationCourrielRequete>> _gestionnaireDemanderVerification = null!;
 
+    private Fake<IGestionnaireRequete<ConfirmerCourrielReponse, ConfirmerCourrielRequete>> _gestionnaireConfirmerCourriel = null!;
+
     public override void InitialiserDependence()
     {
         base.InitialiserDependence();
+        _gestionnaireConfirmerCourriel = CreerFausse<IGestionnaireRequete<ConfirmerCourrielReponse, ConfirmerCourrielRequete>>();
         _gestionnaireDemanderVerification = CreerFausse<IGestionnaireRequete<DemanderVerificationCourrielReponse, DemanderVerificationCourrielRequete>>();
         _gestionnaireEnregistrerCourriel = CreerFausse<IGestionnaireRequete<EnregistrerCourrielReponse, EnregistrerCourrielRequete>>();
         _gestionnaireModifierVisibilite = CreerFausse<IGestionnaireRequete<ModifierVisibiliteReponse, ModifierVisibiliteRequete>>();
@@ -42,6 +45,24 @@ public class DomaineCompteTest : BaseTest<DomaineCompte>
         _gestionnaireLierFournisseur = CreerFausse<IGestionnaireRequete<LierFournisseurReponse, LierFournisseurRequete>>();
         _gestionnaireGererConnexion = CreerFausse<IGestionnaireRequete<GererConnexionReponse, GererConnexionRequete>>();
         _gestionnaireListerConnexions = CreerFausse<IGestionnaireRequete<IReadOnlyList<ConnexionDto>, ListerConnexionsRequete>>();
+    }
+
+    [Fact]
+    public async Task ConfirmerCourrielAsync_EnToutTemps_DeleguerAuGestionnaireEtRetournerSaReponse()
+    {
+        // Arrange
+        var requete = CreerFixture<ConfirmerCourrielRequete>();
+        var reponseAttendue = CreerFixture<ConfirmerCourrielReponse>();
+        _gestionnaireConfirmerCourriel.CallsTo(g => g.TraiterAsync(requete))
+            .Returns(reponseAttendue);
+
+        // Act
+        var result = await InstanceTest.ConfirmerCourrielAsync(requete);
+
+        // Assert
+        _gestionnaireConfirmerCourriel.CallsTo(g => g.TraiterAsync(A<ConfirmerCourrielRequete>._))
+            .MustHaveHappenedOnceExactly();
+        result.Should().BeSameAs(reponseAttendue);
     }
 
     [Fact]
