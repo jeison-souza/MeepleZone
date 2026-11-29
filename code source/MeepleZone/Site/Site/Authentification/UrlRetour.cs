@@ -14,7 +14,7 @@ public static class UrlRetour
 
     private const int LongueurMax = 512;
 
-    private static readonly string[] PrefixesInterdits = ["/connexion", "/deconnexion", "/compte-supprime"];
+    private static readonly string[] PrefixesInterdits = ["/connexion", "/deconnexion"];
 
     public static string Valider(string? url)
     {

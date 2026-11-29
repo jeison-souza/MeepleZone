@@ -72,9 +72,18 @@
         }
     }
 
-    // Le lien de connexion contient la page actuelle : la personne y revient après s'être connectée.
-    private string LienConnexion =>
-        $"/connexion-requise?retour={Uri.EscapeDataString(UrlRetour.Valider("/" + Navigation.ToBaseRelativePath(Navigation.Uri)))}";
+    [CascadingParameter]
+    private RouteData? PageAffichee { get; set; }
+
+    // Le lien de connexion contient la page actuelle, si elle l'accepte : la personne y revient après s'être connectée.
+    private string LienConnexion
+    {
+        get
+        {
+            var retour = RetourDePage.Pour(PageAffichee?.PageType, "/" + Navigation.ToBaseRelativePath(Navigation.Uri));
+            return $"/connexion-requise?retour={Uri.EscapeDataString(retour)}";
+        }
+    }
 
     protected override void OnInitialized()
     {
