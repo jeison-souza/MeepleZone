@@ -4,7 +4,7 @@
 
 <MudContainer MaxWidth="MaxWidth.Medium" Class="my-8 mz-legal">
     <MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">Politique de confidentialité</MudText>
-    <MudText Typo="Typo.body2" Class="mb-6">Dernière mise à jour : 7 octobre 2026</MudText>
+    <MudText Typo="Typo.body2" Class="mb-6">Dernière mise à jour : 29 novembre 2026</MudText>
 
     <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="mb-6">
         MeepleZone est une application en cours de développement, réalisée dans le cadre d'un projet de cours.
@@ -31,13 +31,14 @@
     </ul>
     <MudText Typo="Typo.body1" Class="mb-2">
         L'application ne reçoit jamais le mot de passe du compte Microsoft ou Google.
-        Les renseignements suivants sont ensuite enregistrés à mesure que la personne utilise le service :
+        Les renseignements suivants sont aussi enregistrés, à mesure que la personne utilise le service :
     </MudText>
     <ul class="mb-4">
-        <li>la collection de jeux de société qu'elle inscrit (titres, notes, critères de classement);</li>
-        <li>les liens d'amitié avec d'autres personnes utilisatrices;</li>
-        <li>ses préférences de confidentialité, qui déterminent ce que les amis peuvent consulter;</li>
-        <li>les soirées de jeux et l'historique des parties, lorsque ces fonctionnalités seront offertes.</li>
+        <li>les connexions à des fournisseurs liées au compte et la date de la dernière connexion;</li>
+        <li>le courriel du compte, que la personne peut modifier, et les demandes de vérification de ce courriel;</li>
+        <li>la collection de jeux de société qu'elle inscrit (jeux, notes, commentaires, nombre de parties jouées) et les jeux qu'elle ajoute au catalogue commun;</li>
+        <li>le code d'amitié, les demandes d'amitié (y compris le courriel saisi pour joindre une autre personne) et les amitiés;</li>
+        <li>son choix de partage de la collection.</li>
     </ul>
 
     <MudText Typo="Typo.h5" HtmlTag="h2" Class="mt-6" GutterBottom="true">3. Utilisation</MudText>
@@ -45,7 +46,8 @@
     <ul class="mb-4">
         <li>identifier la personne et sécuriser l'accès à son compte;</li>
         <li>afficher et organiser sa collection;</li>
-        <li>permettre à ses amis de consulter sa collection, dans la mesure permise par ses préférences de confidentialité.</li>
+        <li>gérer les demandes d'amitié et permettre à ses amis de consulter sa collection, notes et commentaires compris, si le partage est activé;</li>
+        <li>vérifier le courriel du compte et répondre aux messages reçus.</li>
     </ul>
     <MudText Typo="Typo.body1" Class="mb-4">
         Les renseignements ne sont ni vendus, ni loués, ni utilisés à des fins publicitaires ou de profilage.
@@ -61,7 +63,9 @@
     <ul class="mb-4">
         <li><strong>Microsoft et Google</strong> : authentification. Leurs propres politiques de confidentialité s'appliquent à la connexion à leurs services.</li>
         <li><strong>Google Fonts</strong> : les polices du site sont chargées depuis les serveurs de Google, ce qui leur transmet l'adresse IP de la personne qui visite le site.</li>
-        <li><strong>Cloudflare</strong> : prévu pour la gestion du nom de domaine; la trace d'une visite peut alors transiter par ce service.</li>
+        <li><strong>Cloudflare</strong> : gestion du nom de domaine, protection du site et redirection des courriels reçus. Les visites du site et les messages envoyés aux adresses du domaine transitent par ce service.</li>
+        <li><strong>Google (Gmail)</strong> : les messages envoyés aux adresses du domaine sont redirigés vers une boîte Gmail, où ils sont lus et d'où partent les réponses.</li>
+        <li><strong>Resend</strong> : envoi des courriels de l'application, dont le lien de vérification, lorsque cet envoi sera offert. L'adresse du destinataire et le message passeront par ce service, situé aux États-Unis.</li>
     </ul>
     <MudText Typo="Typo.body1" Class="mb-4">
         Ces fournisseurs peuvent traiter des renseignements à l'extérieur du Québec.
@@ -69,11 +73,16 @@
 
     <MudText Typo="Typo.h5" HtmlTag="h2" Class="mt-6" GutterBottom="true">6. Conservation</MudText>
     <MudText Typo="Typo.body1" Class="mb-4">
-        Les renseignements sont conservés tant que le compte existe. Sur demande, le compte et les données associées sont supprimés.
+        Les renseignements sont conservés tant que le compte existe. La personne peut supprimer elle-même son compte à partir de son profil.
+        La suppression est immédiate et définitive : le compte, la collection, les demandes d'amitié et les amitiés sont effacés.
+        Les jeux ajoutés au catalogue qui ont été validés ou que d'autres personnes utilisent restent disponibles, sans lien avec la personne.
+        Les sauvegardes peuvent contenir temporairement des données supprimées.
+        Les détails figurent dans la <a href="/aide/suppression-compte">foire aux questions sur la suppression de compte</a>.
     </MudText>
 
     <MudText Typo="Typo.h5" HtmlTag="h2" Class="mt-6" GutterBottom="true">7. Droits</MudText>
     <MudText Typo="Typo.body1" Class="mb-4">
+        La suppression du compte se fait directement à partir du profil.
         Toute personne peut demander l'accès à ses renseignements, leur correction, leur suppression ou leur transmission dans un format courant,
         et peut retirer son consentement en tout temps. Les demandes se font par courriel à l'adresse indiquée plus haut,
         et une réponse est donnée dans un délai de 30 jours.
