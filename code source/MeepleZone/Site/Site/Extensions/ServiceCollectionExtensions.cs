@@ -1,10 +1,14 @@
 using MeepleZone.Domaines.Amitie;
 using MeepleZone.Domaines.Compte;
+using MeepleZone.Site.Courriels;
+using MeepleZone.Systeme.Interfaces;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using System;
 using System.IO;
 using System.Net;
@@ -36,6 +40,38 @@ public static class ServiceCollectionExtensions
         }
 
         services.AddSingleton(parametres);
+
+        return services;
+    }
+
+    /// <summary>
+    /// Inscrit le lien de vérification du courriel et son envoi. En développement, le lien est écrit dans le journal,
+    /// avec l'adresse du site lue dans <c>VerificationCourriel:AdresseSite</c> (jamais celle de la requête, qu'un tiers
+    /// peut forger). Ailleurs, l'envoi n'est pas disponible.
+    /// </summary>
+    public static IServiceCollection AjouterVerificationCourriel(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environnement)
+    {
+        services.AddSingleton<LienVerificationCourriel>();
+        services.AddScoped<VerificationCourrielParLien>();
+
+        if (!environnement.IsDevelopment())
+        {
+            services.AddScoped<IEnvoiCourrielVerification, EnvoiCourrielVerificationIndisponible>();
+
+            return services;
+        }
+
+        var cle = $"{SectionVerificationCourriel}:AdresseSite";
+        if (!Uri.TryCreate(configuration[cle], UriKind.Absolute, out var adresseSite)
+            || (adresseSite.Scheme != Uri.UriSchemeHttps && adresseSite.Scheme != Uri.UriSchemeHttp))
+        {
+            throw new InvalidOperationException($"{cle} doit être l'adresse du site, en http ou en https.");
+        }
+
+        services.AddScoped<IEnvoiCourrielVerification>(fournisseur => new EnvoiCourrielVerificationJournal(
+            fournisseur.GetRequiredService<LienVerificationCourriel>(),
+            adresseSite,
+            fournisseur.GetRequiredService<ILogger<EnvoiCourrielVerificationJournal>>()));
 
         return services;
     }

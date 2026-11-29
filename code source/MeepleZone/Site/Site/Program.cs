@@ -8,7 +8,6 @@ using MeepleZone.Site.Authentification.Liaison;
 using MeepleZone.Site.Authentification.Suppression;
 using MeepleZone.Site.BaseDonnees;
 using MeepleZone.Site.Components;
-using MeepleZone.Site.Courriels;
 using MeepleZone.Site.Extensions;
 using MeepleZone.Site.Versionnage;
 using MeepleZone.Systeme.Donnees.BaseDonnees;
@@ -90,8 +89,8 @@ builder.Services.AddScoped<IUtilisateurCourant, UtilisateurCourant>();
 // IUtilisateurCourant lit l'utilisateur de la requête quand il n'y a pas de circuit Blazor (retour du fournisseur OAuth).
 builder.Services.AddHttpContextAccessor();
 
-// Envoi des liens de vérification du courriel, pas encore disponible.
-builder.Services.AddScoped<IEnvoiCourrielVerification, EnvoiCourrielVerificationIndisponible>();
+// Lien de vérification du courriel; l'envoi réel n'est pas encore disponible.
+builder.Services.AjouterVerificationCourriel(builder.Configuration, builder.Environment);
 
 builder.Services
     .AjouterSystemeDonnees(builder.Configuration.GetConnectionString("MeepleZone") ?? throw new InvalidOperationException("ConnectionStrings:MeepleZone manquant."))
