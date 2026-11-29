@@ -2,7 +2,7 @@ using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 
-namespace MeepleZone.Site.Test.Courriels;
+namespace MeepleZone.Systeme.Courriel.Test;
 
 /// <summary>Garde les messages écrits dans le journal pour les vérifier.</summary>
 internal sealed class CollecteurJournal : ILoggerProvider, ILogger

@@ -13,7 +13,7 @@ namespace MeepleZone.Site.Test.Courriels;
 
 public class VerificationCourrielParLienTests
 {
-    private readonly LienVerificationCourriel _lien = new(new EphemeralDataProtectionProvider());
+    private readonly LienVerificationCourriel _lien = new(new EphemeralDataProtectionProvider(), new Uri("https://exemple.invalid"));
 
     private readonly IDomaineCompte _domaine = A.Fake<IDomaineCompte>(options => options.Strict());
 
@@ -27,7 +27,7 @@ public class VerificationCourrielParLienTests
     {
         // Arrange
         var demandeId = Guid.CreateVersion7();
-        var valeur = LienVerificationCourrielTests.ExtraireValeur(_lien.Construire(new Uri("https://exemple.invalid"), demandeId));
+        var valeur = LienVerificationCourrielTests.ExtraireValeur(_lien.Construire(demandeId));
         A.CallTo(() => _domaine.ConfirmerCourrielAsync(new ConfirmerCourrielRequete(demandeId)))
             .Returns(new ConfirmerCourrielReponse(statut));
 

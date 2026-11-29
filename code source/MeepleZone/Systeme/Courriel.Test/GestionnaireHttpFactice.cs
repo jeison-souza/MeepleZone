@@ -4,7 +4,7 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace MeepleZone.Site.Test.Courriels;
+namespace MeepleZone.Systeme.Courriel.Test;
 
 /// <summary>Remplace le réseau : garde la dernière requête et rend la réponse ou l'erreur demandée.</summary>
 internal sealed class GestionnaireHttpFactice : HttpMessageHandler

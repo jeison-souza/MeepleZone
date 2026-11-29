@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <ItemGroup>
+        <ProjectReference Include="..\Interfaces\MeepleZone.Systeme.Interfaces.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.14" />
+        <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.14" />
+    </ItemGroup>
+
+    <!-- Gabarits et images des courriels, lus dans l'assembly. -->
+    <ItemGroup>
+        <EmbeddedResource Include="Modeles\**\*" LogicalName="Modeles/%(Filename)%(Extension)" />
+    </ItemGroup>
+
+</Project>

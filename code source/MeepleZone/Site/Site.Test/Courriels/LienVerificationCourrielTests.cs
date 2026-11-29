@@ -16,11 +16,11 @@ public class LienVerificationCourrielTests
     public void Construire_EnToutTemps_MeneALaPageDeVerificationSansMontrerLIdentifiant()
     {
         // Arrange
-        var lien = new LienVerificationCourriel(_fournisseur);
+        var lien = new LienVerificationCourriel(_fournisseur, AdresseSite);
         var demandeId = Guid.CreateVersion7();
 
         // Act
-        var resultat = lien.Construire(AdresseSite, demandeId);
+        var resultat = lien.Construire(demandeId);
 
         // Assert
         resultat.Should().StartWith("https://exemple.invalid/verification-courriel?lien=");
@@ -33,7 +33,7 @@ public class LienVerificationCourrielTests
     public void Construire_SelonLAdresseDuSite_GardeLeSchemaEtLePort(string adresse, string debutAttendu)
     {
         // Act
-        var resultat = new LienVerificationCourriel(_fournisseur).Construire(new Uri(adresse), Guid.CreateVersion7());
+        var resultat = new LienVerificationCourriel(_fournisseur, new Uri(adresse)).Construire(Guid.CreateVersion7());
 
         // Assert
         resultat.Should().StartWith(debutAttendu);
@@ -43,11 +43,11 @@ public class LienVerificationCourrielTests
     public void Lire_ValeurDUnLienConstruit_RetourneLIdentifiant()
     {
         // Arrange
-        var lien = new LienVerificationCourriel(_fournisseur);
+        var lien = new LienVerificationCourriel(_fournisseur, AdresseSite);
         var demandeId = Guid.CreateVersion7();
 
         // Act
-        var resultat = lien.Lire(ExtraireValeur(lien.Construire(AdresseSite, demandeId)));
+        var resultat = lien.Lire(ExtraireValeur(lien.Construire(demandeId)));
 
         // Assert
         resultat.Should().Be(demandeId);
@@ -62,7 +62,7 @@ public class LienVerificationCourrielTests
     public void Lire_ValeurAbsenteOuNonProtegee_NeRetourneRien(string? valeur)
     {
         // Act
-        var resultat = new LienVerificationCourriel(_fournisseur).Lire(valeur);
+        var resultat = new LienVerificationCourriel(_fournisseur, AdresseSite).Lire(valeur);
 
         // Assert
         resultat.Should().BeNull();
@@ -72,8 +72,8 @@ public class LienVerificationCourrielTests
     public void Lire_ValeurModifiee_NeRetourneRien()
     {
         // Arrange
-        var lien = new LienVerificationCourriel(_fournisseur);
-        var valeur = ExtraireValeur(lien.Construire(AdresseSite, Guid.CreateVersion7()));
+        var lien = new LienVerificationCourriel(_fournisseur, AdresseSite);
+        var valeur = ExtraireValeur(lien.Construire(Guid.CreateVersion7()));
         var milieu = valeur.Length / 2;
         var autreCaractere = valeur[milieu] == 'A' ? 'B' : 'A';
 
@@ -88,11 +88,11 @@ public class LienVerificationCourrielTests
     public void Lire_ValeurProtegeeAvecDAutresCles_NeRetourneRien()
     {
         // Arrange
-        var autre = new LienVerificationCourriel(new EphemeralDataProtectionProvider());
-        var valeur = ExtraireValeur(autre.Construire(AdresseSite, Guid.CreateVersion7()));
+        var autre = new LienVerificationCourriel(new EphemeralDataProtectionProvider(), AdresseSite);
+        var valeur = ExtraireValeur(autre.Construire(Guid.CreateVersion7()));
 
         // Act
-        var resultat = new LienVerificationCourriel(_fournisseur).Lire(valeur);
+        var resultat = new LienVerificationCourriel(_fournisseur, AdresseSite).Lire(valeur);
 
         // Assert
         resultat.Should().BeNull();
@@ -105,7 +105,7 @@ public class LienVerificationCourrielTests
         var valeur = _fournisseur.CreateProtector("AutreUsage").Protect(Guid.CreateVersion7().ToString("N"));
 
         // Act
-        var resultat = new LienVerificationCourriel(_fournisseur).Lire(valeur);
+        var resultat = new LienVerificationCourriel(_fournisseur, AdresseSite).Lire(valeur);
 
         // Assert
         resultat.Should().BeNull();

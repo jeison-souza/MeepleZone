@@ -12,6 +12,10 @@
     <Folder Name="/Systeme/BaseTest/">
         <Project Path="Systeme/BaseTest/MeepleZone.Systeme.BaseTest.csproj" />
     </Folder>
+    <Folder Name="/Systeme/Courriel/">
+        <Project Path="Systeme/Courriel.Test/MeepleZone.Systeme.Courriel.Test.csproj" />
+        <Project Path="Systeme/Courriel/MeepleZone.Systeme.Courriel.csproj" />
+    </Folder>
     <Folder Name="/Systeme/Depots/">
         <Project Path="Systeme/Depots/MeepleZone.Systeme.Depots.csproj" />
     </Folder>
