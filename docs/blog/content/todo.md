@@ -23,7 +23,7 @@ hidden: false
 - [x] Acheter le domaine et configurer Cloudflare
 - [x] Valider l'exécution du CI sur GitHub Actions (le nom `ci.yaml` est conservé)
 - [x] Article de blogue du Jalon 2
-- [ ] Réévaluer le placement du volet social à la fin du jalon
+- [x] Réévaluer le placement du volet social : livré au Jalon 4
 
 ### Jalon 3 : Développement (16/11)
 - [x] Interface en français, page À propos et pages d'erreur illustrées (404 et 500, avec scénarios tirés au hasard)
@@ -37,20 +37,21 @@ hidden: false
 - [x] Volet social (MVP) : amis, partage de collections (#26, #27, #36)
 - [x] Déploiement continu à chaque push sur `main` : image publiée, redéploiement et vérification de la version en ligne
 - [x] Appliquer les migrations au démarrage de l'application
+- [x] Vérification du courriel par un lien, avec envoi réel par un service transactionnel (ADR 0016 à 0018)
 - [ ] Application accessible en ligne pour la correction : retirer la restriction d'accès et activer le pare-feu applicatif
 - [ ] Sauvegarde de la base de données, avec un essai de restauration
 - [x] Adresse de courriel de contact sur le domaine
 - [x] Pages de confidentialité et de conditions à jour (fournisseurs de courriel et suppression de compte)
-- [x] Vérification du courriel par un lien, avec envoi réel en production (Resend, ADR 0017 et 0018)
 - [ ] Documenter le retour à une version précédente
-- [ ] Choisir et publier les transcriptions de sessions (#68)
-- [ ] Bilan des problèmes dans le blogue (#69)
 - [ ] Article de blogue du Jalon 4 (#52)
+- [ ] Transcriptions sélectionnées (#68)
+- [ ] Bilan des problèmes (#69)
 - [ ] Should : choix des jeux pour une soirée
 - [ ] Could : planificateur de soirées, statistiques
 
 ### Après le cours (Jalon 5)
 - [ ] Lenteur des écritures PostgreSQL : rétablir `synchronous_commit` (#168)
+- [ ] Courriels des amitiés : avis d'une nouvelle demande et invitation d'une personne sans compte
 
 ## 📅 Entrevues
 - [ ] Mi-parcours : 09/11
