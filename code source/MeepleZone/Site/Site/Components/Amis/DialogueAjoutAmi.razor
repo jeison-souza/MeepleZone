@@ -11,14 +11,23 @@
 @inject IJSRuntime Navigateur
 @inject ILogger<DialogueAjoutAmi> Journal
 
-@* Demande d'amitié par code. La fenêtre reste ouverte tant que la demande n'est pas partie, pour corriger la saisie. *@
+@* Demande d'amitié par code ou par courriel (une saisie qui contient un arobas est un courriel). La fenêtre reste ouverte
+   tant que la demande n'est pas partie, pour corriger la saisie. *@
 <MudDialog>
     <TitleContent>
         <MudText Typo="Typo.h6">Ajouter un ami</MudText>
     </TitleContent>
     <DialogContent>
-        <MudTextField T="string" @bind-Value="code" Label="Code d'amitié de la personne" Placeholder="AB3K-9XQ2"
-                      Variant="Variant.Outlined" Immediate="true" AutoFocus="true" MaxLength="9" OnKeyDown="SurToucheAsync" />
+        <MudTextField T="string" @bind-Value="saisie" Label="Code d'amitié ou courriel de la personne"
+                      Placeholder="AB3K-9XQ2" Variant="Variant.Outlined" Immediate="true" AutoFocus="true" MaxLength="254"
+                      OnKeyDown="SurToucheAsync" />
+
+        @if (ParCourriel)
+        {
+            <MudText Typo="Typo.caption">
+                Une demande par courriel n'est visible qu'une fois ce courriel vérifié dans MeepleZone.
+            </MudText>
+        }
 
         @if (message is not null)
         {
@@ -45,7 +54,7 @@
 </MudDialog>
 
 @code {
-    private string? code;
+    private string? saisie;
     private string? monCode;
     private MessageEnvoiDemande? message;
     private bool enCours;
@@ -53,7 +62,10 @@
     [CascadingParameter]
     private IMudDialogInstance MudDialog { get; set; } = default!;
 
-    private bool PeutEnvoyer => !enCours && !string.IsNullOrWhiteSpace(code);
+    private bool PeutEnvoyer => !enCours && !string.IsNullOrWhiteSpace(saisie);
+
+    // Un code d'amitié ne contient jamais d'arobas.
+    private bool ParCourriel => saisie?.Contains('@') == true;
 
     protected override async Task OnInitializedAsync()
     {
@@ -89,8 +101,11 @@
 
         try
         {
-            var reponse = await Domaine.EnvoyerDemandeParCodeAsync(new EnvoyerDemandeParCodeRequete(code!));
-            var resultat = MessageEnvoiDemande.Pour(reponse.Statut);
+            var parCourriel = ParCourriel;
+            var reponse = parCourriel
+                ? await Domaine.EnvoyerDemandeParCourrielAsync(new EnvoyerDemandeParCourrielRequete(saisie!))
+                : await Domaine.EnvoyerDemandeParCodeAsync(new EnvoyerDemandeParCodeRequete(saisie!));
+            var resultat = MessageEnvoiDemande.Pour(reponse.Statut, parCourriel);
 
             if (resultat.Reussi)
             {

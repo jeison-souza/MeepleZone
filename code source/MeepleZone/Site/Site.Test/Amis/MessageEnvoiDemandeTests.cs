@@ -28,6 +28,29 @@ public class MessageEnvoiDemandeTests
         message.Texte.Should().NotBeNullOrWhiteSpace();
     }
 
+    [Theory]
+    [InlineData(StatutEnvoiDemande.DemandeASoiMeme)]
+    [InlineData(StatutEnvoiDemande.SaisieInvalide)]
+    public void Pour_RefusParCourriel_ParleDuCourrielEtNonDuCode(StatutEnvoiDemande statut)
+    {
+        // Act
+        var message = MessageEnvoiDemande.Pour(statut, parCourriel: true);
+
+        // Assert
+        message.Texte.Should().Contain("courriel").And.NotContain("code");
+    }
+
+    [Fact]
+    public void Pour_EnvoyeeParCourriel_AnnonceLaConditionDeVerification()
+    {
+        // Act
+        var message = MessageEnvoiDemande.Pour(StatutEnvoiDemande.Envoyee, parCourriel: true);
+
+        // Assert : la réponse ne dit jamais si un compte existe à cette adresse (ADR 0004).
+        message.Reussi.Should().BeTrue();
+        message.Texte.Should().Contain("vérifié");
+    }
+
     [Fact]
     public void Pour_StatutsDifferents_DonneDesTextesDifferents()
     {
