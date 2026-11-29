@@ -1,9 +1,16 @@
 @page "/compte-supprime"
+@using MeepleZone.Site.Authentification.Suppression
 @inject ISnackbar Snackbar
+@inject NavigationManager Navigation
 
 <PageTitle>MeepleZone - Au revoir</PageTitle>
 
-@* Page d'adieu : ouverte sans connexion, puisque le cookie vient d'être retiré. *@
+@* Page d'adieu : ouverte sans connexion, puisque le cookie vient d'être retiré. Avec une session, retour à l'accueil. *@
+@if (!afficher)
+{
+    return;
+}
+
 <MudContainer MaxWidth="MaxWidth.Small" Class="my-8">
     <MudPaper Elevation="2" Class="pa-8 d-flex flex-column align-center text-center">
         <img src="images/404-meeple-triste.svg" alt="Un meeple triste, les yeux embués, tout seul." width="280" class="mb-2" style="max-width: 100%; height: auto;" />
@@ -19,10 +26,30 @@
 </MudContainer>
 
 @code {
+    private bool afficher;
+
+    [CascadingParameter]
+    private Task<AuthenticationState> EtatAuthentification { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var etat = await EtatAuthentification;
+        var destination = RedirectionPageAdieu.Destination(etat.User);
+
+        if (destination is null)
+        {
+            afficher = true;
+        }
+        else
+        {
+            Navigation.NavigateTo(destination, replace: true);
+        }
+    }
+
     // OnAfterRender ne s'exécute pas pendant le prérendu : le message n'apparaît qu'une fois, côté interactif.
     protected override void OnAfterRender(bool firstRender)
     {
-        if (firstRender)
+        if (firstRender && afficher)
         {
             Snackbar.Add("Votre compte a été supprimé.", Severity.Success);
         }
