@@ -28,19 +28,24 @@ hidden: false
 ### Jalon 3 : Développement (16/11)
 - [x] Interface en français, page À propos et pages d'erreur illustrées (404 et 500, avec scénarios tirés au hasard)
 - [x] Première migration EF Core appliquée à la base de développement (valide aussi la collation du courriel)
-- [ ] Connexion de l'application à la base (Npgsql, certificat du serveur vérifié)
-- [ ] Catalogue : ajouter, modifier, retirer, noter, filtrer
-- [ ] Tests du domaine (remplacer les tests d'exemple)
-- [ ] Commits graduels et PR avec description
+- [x] Connexion de l'application à la base (Npgsql, certificat du serveur vérifié)
+- [x] Catalogue : ajouter, modifier, retirer, noter, filtrer
+- [x] Tests du domaine (remplacer les tests d'exemple)
+- [x] Commits graduels et PR avec description
 
 ### Jalon 4 : Livraison finale (07/12)
-- [ ] Volet social (MVP) : amis, partage de collections (#26, #27, #36)
+- [x] Volet social (MVP) : amis, partage de collections (#26, #27, #36)
 - [x] Déploiement continu à chaque push sur `main` : image publiée, redéploiement et vérification de la version en ligne
-- [ ] Appliquer les migrations au démarrage de l'application; d'ici là, exécuter le script SQL avant de fusionner un PR qui ajoute une migration
+- [x] Appliquer les migrations au démarrage de l'application
 - [ ] Application accessible en ligne pour la correction : retirer la restriction d'accès et activer le pare-feu applicatif
 - [ ] Sauvegarde de la base de données, avec un essai de restauration
-- [ ] Adresse de courriel de contact sur le domaine
+- [x] Adresse de courriel de contact sur le domaine
+- [x] Pages de confidentialité et de conditions à jour (fournisseurs de courriel et suppression de compte)
+- [x] Vérification du courriel par un lien, avec envoi réel en production (Resend, ADR 0017 et 0018)
 - [ ] Documenter le retour à une version précédente
+- [ ] Choisir et publier les transcriptions de sessions (#68)
+- [ ] Bilan des problèmes dans le blogue (#69)
+- [ ] Article de blogue du Jalon 4 (#52)
 - [ ] Should : choix des jeux pour une soirée
 - [ ] Could : planificateur de soirées, statistiques
 
