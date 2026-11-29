@@ -1,6 +1,7 @@
 @using MeepleZone.Domaines.Compte
 @using MeepleZone.Domaines.Compte.Contrats.Enums
 @using MeepleZone.Domaines.Compte.Contrats.Modeles
+@using MeepleZone.Site.Affichage
 @using Microsoft.Extensions.Logging
 @inject IDomaineCompte Domaine
 @inject IDialogService DialogService
@@ -28,7 +29,7 @@
                 }
                 else
                 {
-                    <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
+                    <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" Disabled="enCours"
                                aria-label="Vérifier mon courriel" OnClick="VerifierAsync">Vérifier</MudButton>
                 }
             </div>
@@ -153,9 +154,36 @@
 
     private async Task VerifierAsync()
     {
-        await DialogService.ShowMessageBoxAsync(
-            title: "Vérification du courriel",
-            message: "La vérification du courriel n'est pas encore disponible.",
-            yesText: "Fermer");
+        if (profil is null || enCours)
+        {
+            return;
+        }
+
+        enCours = true;
+        MessageVerification message;
+
+        try
+        {
+            var reponse = await Domaine.DemanderVerificationCourrielAsync(new DemanderVerificationCourrielRequete());
+            message = MessagesVerificationCourriel.PourDemande(reponse.Statut, profil.Courriel);
+
+            // Le courriel a pu être vérifié depuis un autre onglet : le bouton fait alors place à l'icône.
+            if (reponse.Statut == StatutDemandeVerification.DejaVerifie)
+            {
+                profil = await Domaine.ObtenirProfilAsync(new ObtenirProfilRequete());
+            }
+        }
+        catch (Exception exception)
+        {
+            Journal.LogError(exception, "Demande de vérification du courriel impossible.");
+            Snackbar.Add("La demande n'a pas pu être faite. Réessayez dans un instant.", Severity.Error);
+            return;
+        }
+        finally
+        {
+            enCours = false;
+        }
+
+        await DialogService.ShowMessageBoxAsync(title: message.Titre, message: message.Texte, yesText: "Fermer");
     }
 }
