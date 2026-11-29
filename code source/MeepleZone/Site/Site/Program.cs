@@ -59,6 +59,7 @@ builder.Services
     .AddGoogle(options =>
     {
         builder.Configuration.GetSection("Authentication:Google").Bind(options);
+        options.ProposerChoixDuCompte();
         options.Events.OnRemoteFailure = GestionEchecConnexion.Traiter;
         options.Events.OnAccessDenied = GestionEchecConnexion.TraiterRefus;
         options.Events.OnCreatingTicket = GestionConnexionCompte.Traiter;
@@ -68,6 +69,7 @@ builder.Services
     {
         builder.Configuration.GetSection("Authentication:Microsoft").Bind(options);
         options.ConfigurerRevendications();
+        options.ProposerChoixDuCompte();
         options.Events.OnRemoteFailure = GestionEchecConnexion.Traiter;
         options.Events.OnAccessDenied = GestionEchecConnexion.TraiterRefus;
         options.Events.OnCreatingTicket = GestionConnexionCompte.Traiter;
