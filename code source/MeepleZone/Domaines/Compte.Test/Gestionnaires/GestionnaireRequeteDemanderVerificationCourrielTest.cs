@@ -24,7 +24,11 @@ public class GestionnaireRequeteDemanderVerificationCourrielTest : BaseTest<Gest
 
     private Fake<IDepotVerification> _depotVerification = null!;
 
-    private Fake<IEnvoiCourrielVerification> _envoiCourriel = null!;
+    private Fake<ILienVerificationCourriel> _lienVerification = null!;
+
+    private Fake<IRedacteurCourrielVerification> _redacteurCourriel = null!;
+
+    private Fake<IEnvoiCourriel> _envoiCourriel = null!;
 
     private Fake<IUtilisateurCourant> _utilisateurCourant = null!;
 
@@ -35,7 +39,9 @@ public class GestionnaireRequeteDemanderVerificationCourrielTest : BaseTest<Gest
         base.InitialiserDependence();
         _depotCompte = CreerFausse<IDepotCompte>();
         _depotVerification = CreerFausse<IDepotVerification>();
-        _envoiCourriel = CreerFausse<IEnvoiCourrielVerification>();
+        _lienVerification = CreerFausse<ILienVerificationCourriel>();
+        _redacteurCourriel = CreerFausse<IRedacteurCourrielVerification>();
+        _envoiCourriel = CreerFausse<IEnvoiCourriel>();
         _utilisateurCourant = CreerFausse<IUtilisateurCourant>();
         Fixture.Inject(new ParametresVerificationCourriel());
         _utilisateur = new Utilisateur { Id = Guid.NewGuid(), Courriel = Courriel };
@@ -165,7 +171,12 @@ public class GestionnaireRequeteDemanderVerificationCourrielTest : BaseTest<Gest
             .CallsTo(x => x.CreerDemandeAsync(A<DemandeVerification>._, maintenant.AddHours(-24), maintenant))
             .Invokes((DemandeVerification d, DateTimeOffset _, DateTimeOffset _) => creee = d)
             .Returns(ResultatCreationDemandeVerification.Creee);
-        _envoiCourriel.CallsTo(x => x.EnvoyerAsync(Courriel, A<Guid>._, TimeSpan.FromHours(24))).Returns(true);
+        var message = new MessageCourriel(Courriel, "Sujet", "Texte", "<p>Texte</p>");
+        _lienVerification.CallsTo(x => x.Construire(A<Guid>._)).Returns("https://exemple.invalid/lien");
+        _redacteurCourriel
+            .CallsTo(x => x.Rediger(Courriel, "https://exemple.invalid/lien", TimeSpan.FromHours(24)))
+            .Returns(message);
+        _envoiCourriel.CallsTo(x => x.EnvoyerAsync(message)).Returns(true);
         _depotVerification.CallsTo(x => x.MarquerEnvoyeeAsync(A<Guid>._, maintenant)).Returns(Task.CompletedTask);
 
         // Act
@@ -179,7 +190,8 @@ public class GestionnaireRequeteDemanderVerificationCourrielTest : BaseTest<Gest
         creee.Courriel.Should().Be(Courriel);
         creee.DureeValidite.Should().Be(TimeSpan.FromHours(24));
         creee.EnvoyeLe.Should().BeNull();
-        _envoiCourriel.CallsTo(x => x.EnvoyerAsync(Courriel, creee.Id, creee.DureeValidite)).MustHaveHappenedOnceExactly();
+        _lienVerification.CallsTo(x => x.Construire(creee.Id)).MustHaveHappenedOnceExactly();
+        _envoiCourriel.CallsTo(x => x.EnvoyerAsync(message)).MustHaveHappenedOnceExactly();
         _depotVerification.CallsTo(x => x.MarquerEnvoyeeAsync(creee.Id, maintenant)).MustHaveHappenedOnceExactly();
     }
 
@@ -190,7 +202,11 @@ public class GestionnaireRequeteDemanderVerificationCourrielTest : BaseTest<Gest
         ConfigurerCourrielAVerifier();
         ConfigurerActivite(new ActiviteVerification(null, 0, 0));
         ConfigurerCreation(ResultatCreationDemandeVerification.Creee);
-        _envoiCourriel.CallsTo(x => x.EnvoyerAsync(A<string>._, A<Guid>._, A<TimeSpan>._)).Returns(false);
+        _lienVerification.CallsTo(x => x.Construire(A<Guid>._)).Returns("https://exemple.invalid/lien");
+        _redacteurCourriel
+            .CallsTo(x => x.Rediger(A<string>._, A<string>._, A<TimeSpan>._))
+            .Returns(new MessageCourriel(Courriel, "Sujet", "Texte", "<p>Texte</p>"));
+        _envoiCourriel.CallsTo(x => x.EnvoyerAsync(A<MessageCourriel>._)).Returns(false);
 
         // Act
         var result = await Demander();
@@ -213,7 +229,7 @@ public class GestionnaireRequeteDemanderVerificationCourrielTest : BaseTest<Gest
 
         // Assert
         result.Should().Be(StatutDemandeVerification.CompteIntrouvable);
-        _envoiCourriel.CallsTo(x => x.EnvoyerAsync(A<string>._, A<Guid>._, A<TimeSpan>._)).MustNotHaveHappened();
+        _envoiCourriel.CallsTo(x => x.EnvoyerAsync(A<MessageCourriel>._)).MustNotHaveHappened();
     }
 
     private async Task<StatutDemandeVerification> Demander()

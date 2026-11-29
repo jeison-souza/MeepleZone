@@ -1,3 +1,4 @@
+using MeepleZone.Systeme.Interfaces;
 using Microsoft.AspNetCore.DataProtection;
 using System;
 using System.Security.Cryptography;
@@ -8,7 +9,7 @@ namespace MeepleZone.Site.Courriels;
 /// Lien de vérification du courriel (ADR 0017) : il ne contient que l'identifiant de la demande, chiffré et signé par la
 /// protection des données d'ASP.NET Core. L'échéance n'est pas dans le lien : elle vient de la demande enregistrée.
 /// </summary>
-public class LienVerificationCourriel
+public class LienVerificationCourriel : ILienVerificationCourriel
 {
     /// <summary>Page qui reçoit la confirmation.</summary>
     public const string Chemin = "/verification-courriel";
@@ -20,17 +21,24 @@ public class LienVerificationCourriel
     private const string Usage = "MeepleZone.VerificationCourriel";
 
     private readonly IDataProtector _protecteur;
+    private readonly Uri? _adresseSite;
 
-    public LienVerificationCourriel(IDataProtectionProvider fournisseur)
+    /// <param name="fournisseur">Protection des données.</param>
+    /// <param name="adresseSite">
+    /// Adresse du site, lue dans la configuration (jamais dans la requête, qu'un tiers peut forger). Elle n'est absente
+    /// que si aucun envoi n'est possible : le lien reste alors relatif et ne part pas.
+    /// </param>
+    public LienVerificationCourriel(IDataProtectionProvider fournisseur, Uri? adresseSite)
     {
         _protecteur = fournisseur.CreateProtector(Usage);
+        _adresseSite = adresseSite;
     }
 
-    public string Construire(Uri adresseSite, Guid demandeId)
+    public string Construire(Guid demandeId)
     {
         var valeur = _protecteur.Protect(demandeId.ToString("N"));
 
-        return $"{adresseSite.GetLeftPart(UriPartial.Authority)}{Chemin}?{Parametre}={Uri.EscapeDataString(valeur)}";
+        return $"{_adresseSite?.GetLeftPart(UriPartial.Authority)}{Chemin}?{Parametre}={Uri.EscapeDataString(valeur)}";
     }
 
     /// <summary>

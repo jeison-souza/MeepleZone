@@ -28,7 +28,7 @@ public static class MessagesVerificationCourriel
         StatutDemandeVerification.LimiteAtteinte => new(
             TitreDemande, "La limite de demandes est atteinte. Réessayez plus tard.", Severity.Warning),
         StatutDemandeVerification.EnvoiImpossible => new(
-            TitreDemande, "La vérification du courriel n'est pas encore disponible.", Severity.Info),
+            TitreDemande, "L'envoi du courriel de vérification n'est pas disponible pour le moment. Réessayez plus tard.", Severity.Warning),
         StatutDemandeVerification.CompteIntrouvable => new(TitreDemande, CompteIntrouvable, Severity.Error),
         _ => new(TitreDemande, "La demande n'a pas pu être faite. Réessayez.", Severity.Error),
     };

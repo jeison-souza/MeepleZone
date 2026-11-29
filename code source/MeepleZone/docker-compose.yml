@@ -15,6 +15,10 @@ services:
       # Adresse source de confiance pour les en-têtes X-Forwarded-* (celle que l'application voit, voir .env.example) et dossier des clés de protection des données (cookies, antiforgery).
       EnTetesTransmis__Proxys__0: ${PROXY_IP:?Définir PROXY_IP dans .env}
       ProtectionDonnees__Repertoire: /cles
+      # Envoi des courriels (Resend). Sans clé, le site démarre et indique que l'envoi n'est pas disponible.
+      Courriel__Resend__CleApi: ${RESEND_API_KEY:-}
+      # Adresse du site placée dans les liens envoyés par courriel.
+      VerificationCourriel__AdresseSite: https://meeplezone.ca
     extra_hosts:
       - "${POSTGRES_HOST:?Définir POSTGRES_HOST dans .env}:${POSTGRES_IP:?Définir POSTGRES_IP dans .env}"
     volumes:

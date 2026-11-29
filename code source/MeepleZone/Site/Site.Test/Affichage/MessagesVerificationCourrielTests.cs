@@ -16,7 +16,7 @@ public class MessagesVerificationCourrielTests
     [InlineData(StatutDemandeVerification.CourrielDejaUtilise, Severity.Error)]
     [InlineData(StatutDemandeVerification.TropTot, Severity.Warning)]
     [InlineData(StatutDemandeVerification.LimiteAtteinte, Severity.Warning)]
-    [InlineData(StatutDemandeVerification.EnvoiImpossible, Severity.Info)]
+    [InlineData(StatutDemandeVerification.EnvoiImpossible, Severity.Warning)]
     [InlineData(StatutDemandeVerification.CompteIntrouvable, Severity.Error)]
     public void PourDemande_ChaqueStatut_DonneLaGraviteAttendue(StatutDemandeVerification statut, Severity gravite)
     {

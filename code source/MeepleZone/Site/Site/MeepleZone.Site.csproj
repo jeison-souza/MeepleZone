@@ -18,6 +18,7 @@
         <ProjectReference Include="..\..\Domaines\Compte.Contrats\MeepleZone.Domaines.Compte.Contrats.csproj" />
         <ProjectReference Include="..\..\Domaines\Collection\MeepleZone.Domaines.Collection.csproj" />
         <ProjectReference Include="..\..\Domaines\Collection.Contrats\MeepleZone.Domaines.Collection.Contrats.csproj" />
+        <ProjectReference Include="..\..\Systeme\Courriel\MeepleZone.Systeme.Courriel.csproj" />
         <ProjectReference Include="..\..\Systeme\Donnees\MeepleZone.Systeme.Donnees.csproj" />
         <ProjectReference Include="..\Site.Client\MeepleZone.Site.Client.csproj" />
         <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.14" />

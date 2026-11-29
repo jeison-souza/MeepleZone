@@ -35,7 +35,9 @@ public class ServiceCollectionExtensionsTest : BaseTest<ServiceCollection>
         InstanceTest.AddSingleton<IDepotCompte>(_depotCompte.FakedObject);
         InstanceTest.AddSingleton<IUtilisateurCourant>(_utilisateurCourant.FakedObject);
         InstanceTest.AddSingleton<IDepotVerification>(CreerFausse<IDepotVerification>().FakedObject);
-        InstanceTest.AddSingleton<IEnvoiCourrielVerification>(CreerFausse<IEnvoiCourrielVerification>().FakedObject);
+        InstanceTest.AddSingleton<ILienVerificationCourriel>(CreerFausse<ILienVerificationCourriel>().FakedObject);
+        InstanceTest.AddSingleton<IRedacteurCourrielVerification>(CreerFausse<IRedacteurCourrielVerification>().FakedObject);
+        InstanceTest.AddSingleton<IEnvoiCourriel>(CreerFausse<IEnvoiCourriel>().FakedObject);
 
         // Act
         var result = InstanceTest.AjouterDomaineCompte();

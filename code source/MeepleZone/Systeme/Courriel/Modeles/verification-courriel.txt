@@ -1,0 +1,14 @@
+Bonjour,
+
+Pour vérifier ce courriel dans MeepleZone, ouvrez le lien ci-dessous. Une connexion à votre compte est nécessaire.
+
+{{Lien}}
+
+Ce lien est valide pendant {{Duree}}.
+Si vous n'avez rien demandé, ignorez ce message.
+
+MeepleZone
+https://meeplezone.ca
+
+Message automatique : les réponses à cette adresse ne sont pas lues.
+Pour toute question : support@meeplezone.ca

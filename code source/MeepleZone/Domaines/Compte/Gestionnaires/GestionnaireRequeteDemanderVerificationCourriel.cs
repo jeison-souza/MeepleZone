@@ -13,7 +13,9 @@ namespace MeepleZone.Domaines.Compte.Gestionnaires;
 public class GestionnaireRequeteDemanderVerificationCourriel(
     IDepotCompte depotCompte,
     IDepotVerification depotVerification,
-    IEnvoiCourrielVerification envoiCourriel,
+    ILienVerificationCourriel lienVerification,
+    IRedacteurCourrielVerification redacteurCourriel,
+    IEnvoiCourriel envoiCourriel,
     IUtilisateurCourant utilisateurCourant,
     ParametresVerificationCourriel parametres,
     TimeProvider timeProvider)
@@ -23,7 +25,11 @@ public class GestionnaireRequeteDemanderVerificationCourriel(
 
     private readonly IDepotVerification _depotVerification = depotVerification;
 
-    private readonly IEnvoiCourrielVerification _envoiCourriel = envoiCourriel;
+    private readonly ILienVerificationCourriel _lienVerification = lienVerification;
+
+    private readonly IRedacteurCourrielVerification _redacteurCourriel = redacteurCourriel;
+
+    private readonly IEnvoiCourriel _envoiCourriel = envoiCourriel;
 
     private readonly IUtilisateurCourant _utilisateurCourant = utilisateurCourant;
 
@@ -86,7 +92,8 @@ public class GestionnaireRequeteDemanderVerificationCourriel(
         }
 
         // La demande est enregistrée avant l'envoi : un envoi qui échoue compte aussi dans les limites.
-        if (!await _envoiCourriel.EnvoyerAsync(demande.Courriel, demande.Id, demande.DureeValidite))
+        var message = _redacteurCourriel.Rediger(demande.Courriel, _lienVerification.Construire(demande.Id), demande.DureeValidite);
+        if (!await _envoiCourriel.EnvoyerAsync(message))
         {
             return Reponse(StatutDemandeVerification.EnvoiImpossible);
         }
