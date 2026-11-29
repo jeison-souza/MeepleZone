@@ -1,0 +1,48 @@
+@using MeepleZone.Site.Affichage
+@using MeepleZone.Site.Courriels
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.Extensions.Logging
+@attribute [Route(LienVerificationCourriel.Chemin)]
+@attribute [Authorize]
+@inject VerificationCourrielParLien Verification
+@inject ILogger<ConfirmationCourriel> Journal
+
+@* Page ouverte par le lien reçu par courriel. La confirmation peut être appelée deux fois (prérendu) sans effet de plus. *@
+<PageTitle>MeepleZone - Vérification du courriel</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="my-8">
+    <MudPaper Elevation="2" Class="pa-6">
+        @if (message is null)
+        {
+            <MudText Typo="Typo.h5" HtmlTag="h1">Vérification du courriel</MudText>
+            <MudProgressLinear Indeterminate="true" Class="mt-4" />
+        }
+        else
+        {
+            <MudText Typo="Typo.h5" HtmlTag="h1">@message.Titre</MudText>
+            <MudAlert Severity="message.Gravite" Variant="Variant.Outlined" Class="mt-4">@message.Texte</MudAlert>
+            <MudButton Href="profil" Variant="Variant.Filled" Color="Color.Primary" Class="mt-4">Aller à mon profil</MudButton>
+        }
+    </MudPaper>
+</MudContainer>
+
+@code {
+    private MessageVerification? message;
+
+    [SupplyParameterFromQuery(Name = LienVerificationCourriel.Parametre)]
+    public string? Lien { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            message = MessagesVerificationCourriel.PourConfirmation(await Verification.ConfirmerAsync(Lien));
+        }
+        catch (Exception exception)
+        {
+            Journal.LogError(exception, "Confirmation du courriel impossible.");
+            message = new MessageVerification(
+                "Vérification impossible", "Le courriel n'a pas pu être vérifié. Réessayez dans un instant.", Severity.Error);
+        }
+    }
+}
