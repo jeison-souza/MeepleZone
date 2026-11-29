@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 namespace MeepleZone.Site.Courriels;
 
 /// <summary>
-/// Envoi réservé au développement : aucun courriel ne part, le lien est écrit dans le journal de l'application.
+/// En développement, sans clé du service d'envoi : aucun courriel ne part, le lien est écrit dans le journal de l'application.
 /// L'adresse de courriel n'y est pas inscrite.
 /// </summary>
 public class EnvoiCourrielVerificationJournal : IEnvoiCourrielVerification

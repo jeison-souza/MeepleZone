@@ -12,6 +12,9 @@ using Microsoft.Extensions.Logging;
 using System;
 using System.IO;
 using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Threading;
 
 namespace MeepleZone.Site.Extensions;
 
@@ -21,6 +24,8 @@ public static class ServiceCollectionExtensions
     public const string SectionProtectionDonnees = "ProtectionDonnees";
     public const string SectionAmitie = "Amitie";
     public const string SectionVerificationCourriel = "VerificationCourriel";
+    public const string CleApiResend = "Courriel:Resend:CleApi";
+    public const string CleExpediteurCourriel = "Courriel:Expediteur";
 
     /// <summary>
     /// Lit les paramètres de la vérification du courriel (section <c>VerificationCourriel</c>). Les valeurs absentes
@@ -45,22 +50,63 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Inscrit le lien de vérification du courriel et son envoi. En développement, le lien est écrit dans le journal,
-    /// avec l'adresse du site lue dans <c>VerificationCourriel:AdresseSite</c> (jamais celle de la requête, qu'un tiers
-    /// peut forger). Ailleurs, l'envoi n'est pas disponible.
+    /// Inscrit le lien de vérification du courriel et son envoi (ADR 0018). Avec une clé
+    /// (<c>Courriel:Resend:CleApi</c>), le courriel part par Resend, avec l'expéditeur lu dans
+    /// <c>Courriel:Expediteur</c>. Sans clé, le lien est écrit dans le journal en développement; ailleurs, l'envoi
+    /// n'est pas disponible. L'adresse du site placée dans le lien vient de <c>VerificationCourriel:AdresseSite</c>
+    /// (jamais de la requête, qu'un tiers peut forger).
     /// </summary>
     public static IServiceCollection AjouterVerificationCourriel(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environnement)
     {
         services.AddSingleton<LienVerificationCourriel>();
         services.AddScoped<VerificationCourrielParLien>();
 
-        if (!environnement.IsDevelopment())
+        var cleApi = configuration[CleApiResend];
+        if (!string.IsNullOrWhiteSpace(cleApi))
+        {
+            AjouterEnvoiResend(services, configuration, cleApi.Trim());
+        }
+        else if (environnement.IsDevelopment())
+        {
+            var adresseSite = LireAdresseSite(configuration);
+            services.AddScoped<IEnvoiCourrielVerification>(fournisseur => new EnvoiCourrielVerificationJournal(
+                fournisseur.GetRequiredService<LienVerificationCourriel>(),
+                adresseSite,
+                fournisseur.GetRequiredService<ILogger<EnvoiCourrielVerificationJournal>>()));
+        }
+        else
         {
             services.AddScoped<IEnvoiCourrielVerification, EnvoiCourrielVerificationIndisponible>();
-
-            return services;
         }
 
+        return services;
+    }
+
+    private static void AjouterEnvoiResend(IServiceCollection services, IConfiguration configuration, string cleApi)
+    {
+        var expediteur = configuration[CleExpediteurCourriel];
+        if (string.IsNullOrWhiteSpace(expediteur))
+        {
+            throw new InvalidOperationException($"{CleExpediteurCourriel} est obligatoire quand {CleApiResend} est renseigné.");
+        }
+
+        services.AddSingleton(new ParametresEnvoiCourriel(expediteur, LireAdresseSite(configuration)));
+        services.AddHttpClient<IEnvoiCourrielVerification, EnvoiCourrielVerificationResend>(client =>
+            {
+                client.BaseAddress = new Uri("https://api.resend.com/");
+                client.Timeout = TimeSpan.FromSeconds(10);
+                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", cleApi);
+                // Resend refuse une requête sans en-tête User-Agent.
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("MeepleZone");
+            })
+            // Dans Blazor Server, le client vit aussi longtemps que le circuit qui le détient : ce sont les connexions
+            // qui sont renouvelées, pour suivre les changements de DNS.
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(2) })
+            .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
+    }
+
+    private static Uri LireAdresseSite(IConfiguration configuration)
+    {
         var cle = $"{SectionVerificationCourriel}:AdresseSite";
         if (!Uri.TryCreate(configuration[cle], UriKind.Absolute, out var adresseSite)
             || (adresseSite.Scheme != Uri.UriSchemeHttps && adresseSite.Scheme != Uri.UriSchemeHttp))
@@ -68,12 +114,7 @@ public static class ServiceCollectionExtensions
             throw new InvalidOperationException($"{cle} doit être l'adresse du site, en http ou en https.");
         }
 
-        services.AddScoped<IEnvoiCourrielVerification>(fournisseur => new EnvoiCourrielVerificationJournal(
-            fournisseur.GetRequiredService<LienVerificationCourriel>(),
-            adresseSite,
-            fournisseur.GetRequiredService<ILogger<EnvoiCourrielVerificationJournal>>()));
-
-        return services;
+        return adresseSite;
     }
 
     /// <summary>

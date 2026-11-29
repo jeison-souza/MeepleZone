@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 namespace MeepleZone.Site.Courriels;
 
 /// <summary>
-/// Aucun envoi de courriels n'est en place : toute demande de vérification répond que l'envoi est impossible.
+/// Hors développement, sans clé du service d'envoi : toute demande de vérification répond que l'envoi est impossible.
 /// </summary>
 public class EnvoiCourrielVerificationIndisponible : IEnvoiCourrielVerification
 {

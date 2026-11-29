@@ -10,6 +10,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
+using System.Net.Http;
 using System.Threading.Tasks;
 using Xunit;
 
@@ -18,6 +19,8 @@ namespace MeepleZone.Site.Test.Courriels;
 public class InscriptionVerificationCourrielTests
 {
     private const string Cle = "VerificationCourriel:AdresseSite";
+    private const string CleApi = "Courriel:Resend:CleApi";
+    private const string CleExpediteur = "Courriel:Expediteur";
 
     [Fact]
     public async Task AjouterVerificationCourriel_EnDeveloppement_EcritLeLienDansLeJournal()
@@ -81,6 +84,112 @@ public class InscriptionVerificationCourrielTests
         action.Should().Throw<InvalidOperationException>().WithMessage($"*{Cle}*");
     }
 
+    [Theory]
+    [InlineData("Development")]
+    [InlineData("Production")]
+    public void AjouterVerificationCourriel_AvecUneCle_EnvoieParResend(string nom)
+    {
+        // Arrange
+        var services = CreerServices(new CollecteurJournal());
+        services.AjouterVerificationCourriel(CreerConfigurationResend("re_cle_de_test"), CreerEnvironnement(nom));
+        using var fournisseur = services.BuildServiceProvider();
+        using var portee = fournisseur.CreateScope();
+
+        // Act
+        var envoi = portee.ServiceProvider.GetRequiredService<IEnvoiCourrielVerification>();
+
+        // Assert
+        envoi.Should().BeOfType<EnvoiCourrielVerificationResend>();
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void AjouterVerificationCourriel_EnProductionAvecUneCleVide_RendLEnvoiIndisponible(string cleApi)
+    {
+        // Arrange
+        var services = CreerServices(new CollecteurJournal());
+        services.AjouterVerificationCourriel(CreerConfigurationResend(cleApi), CreerEnvironnement(Environments.Production));
+        using var fournisseur = services.BuildServiceProvider();
+        using var portee = fournisseur.CreateScope();
+
+        // Act
+        var envoi = portee.ServiceProvider.GetRequiredService<IEnvoiCourrielVerification>();
+
+        // Assert
+        envoi.Should().BeOfType<EnvoiCourrielVerificationIndisponible>();
+    }
+
+    [Theory]
+    [InlineData(Cle)]
+    [InlineData(CleExpediteur)]
+    public void AjouterVerificationCourriel_AvecUneCleEtUnParametreAbsent_Refuse(string parametre)
+    {
+        // Arrange
+        var configuration = CreerConfigurationResend("re_cle_de_test", parametre);
+
+        // Act
+        var action = () => new ServiceCollection()
+            .AjouterVerificationCourriel(configuration, CreerEnvironnement(Environments.Production));
+
+        // Assert
+        action.Should().Throw<InvalidOperationException>().WithMessage($"*{parametre}*");
+    }
+
+    [Fact]
+    public async Task AjouterVerificationCourriel_AvecUneCle_SIdentifieAupresDeResend()
+    {
+        // Arrange
+        var gestionnaireHttp = new GestionnaireHttpFactice();
+        var services = CreerServices(new CollecteurJournal());
+        services.AjouterVerificationCourriel(CreerConfigurationResend("re_cle_de_test"), CreerEnvironnement(Environments.Production));
+        // Le client typé porte le nom de l'interface : cette configuration, ajoutée en dernier, remplace le réseau.
+        services.AddHttpClient(nameof(IEnvoiCourrielVerification)).ConfigurePrimaryHttpMessageHandler(() => gestionnaireHttp);
+        using var fournisseur = services.BuildServiceProvider();
+        using var portee = fournisseur.CreateScope();
+
+        // Act
+        await portee.ServiceProvider.GetRequiredService<IEnvoiCourrielVerification>()
+            .EnvoyerAsync("personne@exemple.invalid", Guid.CreateVersion7(), TimeSpan.FromHours(24));
+
+        // Assert
+        gestionnaireHttp.Adresse.Should().Be(new Uri("https://api.resend.com/emails"));
+        gestionnaireHttp.Autorisation.Should().Be("Bearer re_cle_de_test");
+        gestionnaireHttp.Agent.Should().Be("MeepleZone");
+    }
+
+    [Fact]
+    public void AjouterVerificationCourriel_AvecUneCle_LimiteLAttenteADixSecondes()
+    {
+        // Arrange
+        var services = CreerServices(new CollecteurJournal());
+        services.AjouterVerificationCourriel(CreerConfigurationResend("re_cle_de_test"), CreerEnvironnement(Environments.Production));
+        using var fournisseur = services.BuildServiceProvider();
+
+        // Act
+        var client = fournisseur.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(IEnvoiCourrielVerification));
+
+        // Assert
+        client.Timeout.Should().Be(TimeSpan.FromSeconds(10));
+    }
+
+    private static IConfiguration CreerConfigurationResend(string cleApi, string? parametreAbsent = null)
+    {
+        var valeurs = new Dictionary<string, string?>
+        {
+            [Cle] = "https://exemple.invalid",
+            [CleApi] = cleApi,
+            [CleExpediteur] = "MeepleZone <ne-pas-repondre@notifications.meeplezone.ca>",
+        };
+
+        if (parametreAbsent is not null)
+        {
+            valeurs.Remove(parametreAbsent);
+        }
+
+        return new ConfigurationBuilder().AddInMemoryCollection(valeurs).Build();
+    }
+
     private static ServiceCollection CreerServices(CollecteurJournal journal)
     {
         var services = new ServiceCollection();
@@ -103,29 +212,5 @@ public class InscriptionVerificationCourrielTests
         A.CallTo(() => environnement.EnvironmentName).Returns(nom);
 
         return environnement;
-    }
-
-    private sealed class CollecteurJournal : ILoggerProvider, ILogger
-    {
-        public List<string> Messages { get; } = [];
-
-        public ILogger CreateLogger(string categorie) => this;
-
-        public IDisposable? BeginScope<TState>(TState state)
-            where TState : notnull
-        {
-            return null;
-        }
-
-        public bool IsEnabled(LogLevel logLevel) => true;
-
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
-        {
-            Messages.Add(formatter(state, exception));
-        }
-
-        public void Dispose()
-        {
-        }
     }
 }

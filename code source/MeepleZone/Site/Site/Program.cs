@@ -91,7 +91,7 @@ builder.Services.AddScoped<IUtilisateurCourant, UtilisateurCourant>();
 // IUtilisateurCourant lit l'utilisateur de la requête quand il n'y a pas de circuit Blazor (retour du fournisseur OAuth).
 builder.Services.AddHttpContextAccessor();
 
-// Lien de vérification du courriel; l'envoi réel n'est pas encore disponible.
+// Lien de vérification du courriel et son envoi (Resend quand une clé est configurée).
 builder.Services.AjouterVerificationCourriel(builder.Configuration, builder.Environment);
 
 builder.Services
