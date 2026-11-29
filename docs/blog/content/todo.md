@@ -41,6 +41,7 @@ hidden: false
 - [ ] Application accessible en ligne pour la correction : retirer la restriction d'accès et activer le pare-feu applicatif
 - [ ] Sauvegarde de la base de données, avec un essai de restauration
 - [x] Adresse de courriel de contact sur le domaine
+- [x] Pages de confidentialité et de conditions à jour (fournisseurs de courriel et suppression de compte)
 - [ ] Documenter le retour à une version précédente
 - [ ] Article de blogue du Jalon 4 (#52)
 - [ ] Transcriptions sélectionnées (#68)
