@@ -12,9 +12,15 @@
     overflow-wrap: anywhere;
 }
 
+/* Sans intervalle, comme les actions du code d'amitié : les icônes des deux lignes s'alignent. */
 .mz-courriel-actions {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
     margin-left: auto;
+}
+
+/* Même boîte qu'un bouton à icône, même si le crochet n'est pas cliquable. */
+.mz-courriel-verifie {
+    display: inline-flex;
+    padding: 12px;
 }
