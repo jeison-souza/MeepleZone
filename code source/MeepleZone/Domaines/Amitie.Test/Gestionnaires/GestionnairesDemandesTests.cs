@@ -51,7 +51,8 @@ public class GestionnaireRequeteListerDemandesRecuesTests : BaseTestDemandes<Ges
 
         // Assert
         result.Total.Should().Be(11);
-        result.Items.Should().Equal(new DemandeRecueDto(demande.Id, demande.NomDemandeur, demande.CreeLe, null));
+        demande.PhotoId.Should().NotBeNull();
+        result.Items.Should().Equal(new DemandeRecueDto(demande.Id, demande.NomDemandeur, demande.CreeLe, demande.PhotoId));
     }
 }
 
@@ -73,14 +74,44 @@ public class GestionnaireRequeteListerDemandesEnvoyeesTests : BaseTestDemandes<G
             Statut = statut,
         };
         DepotAmitie.CallsTo(x => x.ListerDemandesEnvoyeesAsync(MoiId, 0, 10))
-            .Returns(new PageDeResultats<DemandeAmitie>([demande], 1));
+            .Returns(new PageDeResultats<ResultatDemandeEnvoyee>([new ResultatDemandeEnvoyee(demande, "Camille", Guid.NewGuid())], 1));
+
+        // Act
+        var result = await InstanceTest.TraiterAsync(new ListerDemandesEnvoyeesRequete(1, 10));
+
+        // Assert : une demande par courriel ne montre jamais le nom ni la photo, même rattachée à un compte.
+        result.Total.Should().Be(1);
+        result.Items.Should().Equal(new DemandeEnvoyeeDto(demande.Id, null, "ami@exemple.ca", attendu, demande.CreeLe, null, null));
+    }
+
+    // Les attentes viennent de l'ADR 0019.
+    [Theory]
+    [InlineData(StatutsDemandeAmitie.EnAttente, true)]
+    [InlineData(StatutsDemandeAmitie.Ignoree, true)]
+    [InlineData(StatutsDemandeAmitie.Rejetee, false)]
+    public async Task TraiterAsync_DemandeParCode_MontrerLaPersonneTantQueLaDemandeParaitEnAttente(string statut, bool montree)
+    {
+        // Arrange
+        var photoId = Guid.NewGuid();
+        var demande = new DemandeAmitie
+        {
+            Id = Guid.NewGuid(),
+            DemandeurId = MoiId,
+            DestinataireId = AutreId,
+            CodeDestinataire = "ABCDEFGH",
+            Statut = statut,
+        };
+        DepotAmitie.CallsTo(x => x.ListerDemandesEnvoyeesAsync(MoiId, 0, 10))
+            .Returns(new PageDeResultats<ResultatDemandeEnvoyee>([new ResultatDemandeEnvoyee(demande, "Camille", photoId)], 1));
 
         // Act
         var result = await InstanceTest.TraiterAsync(new ListerDemandesEnvoyeesRequete(1, 10));
 
         // Assert
-        result.Total.Should().Be(1);
-        result.Items.Should().Equal(new DemandeEnvoyeeDto(demande.Id, null, "ami@exemple.ca", attendu, demande.CreeLe, null, null));
+        var item = result.Items.Should().ContainSingle().Subject;
+        item.CodeSaisi.Should().Be("ABCDEFGH");
+        item.NomDestinataire.Should().Be(montree ? "Camille" : null);
+        item.PhotoId.Should().Be(montree ? photoId : null);
     }
 }
 
@@ -192,15 +223,16 @@ public class GestionnaireRequeteListerAmisTests : BaseTestDemandes<GestionnaireR
     {
         // Arrange
         var depuis = CreerFixture<DateTimeOffset>();
+        var photoId = Guid.NewGuid();
         DepotAmitie.CallsTo(x => x.ListerAmisAsync(MoiId, 0, 10))
-            .Returns(new PageDeResultats<ResultatAmi>([new ResultatAmi(AutreId, "Camille", depuis, visibilite)], 1));
+            .Returns(new PageDeResultats<ResultatAmi>([new ResultatAmi(AutreId, "Camille", depuis, visibilite, photoId)], 1));
 
         // Act
         var result = await InstanceTest.TraiterAsync(new ListerAmisRequete(1, 10));
 
         // Assert
         result.Total.Should().Be(1);
-        result.Items.Should().Equal(new AmiDto(AutreId, "Camille", depuis, attendu, null));
+        result.Items.Should().Equal(new AmiDto(AutreId, "Camille", depuis, attendu, photoId));
     }
 }
 

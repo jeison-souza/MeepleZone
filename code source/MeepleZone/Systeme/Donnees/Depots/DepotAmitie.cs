@@ -90,7 +90,7 @@ public class DepotAmitie(IDbContextFactory<MeepleZoneContexte> fabrique) : IDepo
             where amitie.UtilisateurAId == utilisateurId || amitie.UtilisateurBId == utilisateurId
             join ami in contexte.Utilisateurs.AsNoTracking()
                 on (amitie.UtilisateurAId == utilisateurId ? amitie.UtilisateurBId : amitie.UtilisateurAId) equals ami.Id
-            select new { ami.Id, ami.NomAffichage, amitie.CreeLe, ami.VisibiliteCollection };
+            select new { ami.Id, ami.NomAffichage, amitie.CreeLe, ami.VisibiliteCollection, ami.PhotoId };
 
         var total = await amis.CountAsync();
         var items = await amis
@@ -100,26 +100,40 @@ public class DepotAmitie(IDbContextFactory<MeepleZoneContexte> fabrique) : IDepo
             .Take(prendre)
             .ToListAsync();
 
-        return new PageDeResultats<ResultatAmi>([.. items.Select(a => new ResultatAmi(a.Id, a.NomAffichage, a.CreeLe, a.VisibiliteCollection))], total);
+        return new PageDeResultats<ResultatAmi>(
+            [.. items.Select(a => new ResultatAmi(a.Id, a.NomAffichage, a.CreeLe, a.VisibiliteCollection, a.PhotoId))],
+            total);
     }
 
-    public async Task<PageDeResultats<DemandeAmitie>> ListerDemandesEnvoyeesAsync(Guid demandeurId, int saut, int prendre)
+    public async Task<PageDeResultats<ResultatDemandeEnvoyee>> ListerDemandesEnvoyeesAsync(Guid demandeurId, int saut, int prendre)
     {
         await using var contexte = await _fabrique.CreateDbContextAsync();
 
-        var demandes = contexte.DemandesAmitie
-            .AsNoTracking()
-            .Where(d => d.DemandeurId == demandeurId);
+        // Jointure externe : une demande par courriel peut n'être rattachée à aucun compte.
+        var demandes =
+            from demande in contexte.DemandesAmitie.AsNoTracking()
+            where demande.DemandeurId == demandeurId
+            join utilisateur in contexte.Utilisateurs.AsNoTracking()
+                on demande.DestinataireId equals (Guid?)utilisateur.Id into rattaches
+            from destinataire in rattaches.DefaultIfEmpty()
+            select new
+            {
+                Demande = demande,
+                Nom = destinataire == null ? null : destinataire.NomAffichage,
+                PhotoId = destinataire == null ? null : destinataire.PhotoId,
+            };
 
         var total = await demandes.CountAsync();
         var items = await demandes
-            .OrderByDescending(d => d.CreeLe)
-            .ThenByDescending(d => d.Id)
+            .OrderByDescending(d => d.Demande.CreeLe)
+            .ThenByDescending(d => d.Demande.Id)
             .Skip(saut)
             .Take(prendre)
             .ToListAsync();
 
-        return new PageDeResultats<DemandeAmitie>(items, total);
+        return new PageDeResultats<ResultatDemandeEnvoyee>(
+            [.. items.Select(d => new ResultatDemandeEnvoyee(d.Demande, d.Nom, d.PhotoId))],
+            total);
     }
 
     public async Task<PageDeResultats<ResultatDemandeRecue>> ListerDemandesRecuesAsync(Guid destinataireId, int saut, int prendre)
@@ -130,7 +144,7 @@ public class DepotAmitie(IDbContextFactory<MeepleZoneContexte> fabrique) : IDepo
             from demande in contexte.DemandesAmitie.AsNoTracking()
             where demande.DestinataireId == destinataireId && demande.Statut == StatutsDemandeAmitie.EnAttente
             join demandeur in contexte.Utilisateurs.AsNoTracking() on demande.DemandeurId equals demandeur.Id
-            select new { demande.Id, demandeur.NomAffichage, demande.CreeLe };
+            select new { demande.Id, demandeur.NomAffichage, demande.CreeLe, demandeur.PhotoId };
 
         var total = await demandes.CountAsync();
         var items = await demandes
@@ -140,7 +154,9 @@ public class DepotAmitie(IDbContextFactory<MeepleZoneContexte> fabrique) : IDepo
             .Take(prendre)
             .ToListAsync();
 
-        return new PageDeResultats<ResultatDemandeRecue>([.. items.Select(d => new ResultatDemandeRecue(d.Id, d.NomAffichage, d.CreeLe))], total);
+        return new PageDeResultats<ResultatDemandeRecue>(
+            [.. items.Select(d => new ResultatDemandeRecue(d.Id, d.NomAffichage, d.CreeLe, d.PhotoId))],
+            total);
     }
 
     public async Task<ResultatModificationDemande> ModifierStatutDemandeAsync(Guid demandeId, Guid destinataireId, string statut)

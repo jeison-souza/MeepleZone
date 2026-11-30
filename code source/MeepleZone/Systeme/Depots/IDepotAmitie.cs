@@ -26,7 +26,7 @@ public interface IDepotAmitie
     /// <summary>
     /// Demandes faites par la personne, quel que soit leur état, de la plus récente à la plus ancienne.
     /// </summary>
-    Task<PageDeResultats<DemandeAmitie>> ListerDemandesEnvoyeesAsync(Guid demandeurId, int saut, int prendre);
+    Task<PageDeResultats<ResultatDemandeEnvoyee>> ListerDemandesEnvoyeesAsync(Guid demandeurId, int saut, int prendre);
 
     /// <summary>
     /// Demandes en attente rattachées à la personne, de la plus récente à la plus ancienne.

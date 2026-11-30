@@ -1,5 +1,6 @@
 using MeepleZone.Systeme.Depots.Modeles;
 using MeepleZone.Systeme.Entites.Constantes;
+using MeepleZone.Systeme.Noyau;
 
 namespace MeepleZone.Domaines.Compte;
 
@@ -19,8 +20,8 @@ public static class RegleVisibilitePhoto
             return true;
         }
 
-        // Seulement une demande par code : par courriel, la photo révélerait que l'adresse a un compte.
-        return liens.DemandeAuProprietaire is { CodeDestinataire: not null } demande
-            && demande.Statut != StatutsDemandeAmitie.Rejetee;
+        // Ma propre demande ne montre la personne que dans les cas où la liste des demandes envoyées la montre.
+        return liens.DemandeAuProprietaire != null
+            && RegleDemandeParCode.MontreLaPersonne(liens.DemandeAuProprietaire);
     }
 }
