@@ -1,4 +1,5 @@
 @using MeepleZone.Site.Affichage
+@using MeepleZone.Site.Photos
 @* Avatar du compte : la photo quand il y en a une, sinon les initiales sur fond coloré d'après l'Id, ou une icône
    générique quand le nom n'a aucune lettre exploitable. La photo est posée par-dessus : si elle ne peut pas être
    chargée, ce qui se trouve dessous reste visible. *@
@@ -13,7 +14,7 @@
     }
     @if (PhotoId is { } photoId)
     {
-        <span class="mz-avatar-photo" style="@($"background-image: url('/photos/{photoId:D}')")" aria-hidden="true"></span>
+        <span class="mz-avatar-photo" style="@($"background-image: url('{GestionPhoto.Adresse(photoId)}')")" aria-hidden="true"></span>
     }
 </MudAvatar>
 

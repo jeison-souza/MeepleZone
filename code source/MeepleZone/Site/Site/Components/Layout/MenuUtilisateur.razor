@@ -1,9 +1,11 @@
 @using MeepleZone.Domaines.Compte
 @using MeepleZone.Domaines.Compte.Contrats.Modeles
 @using MeepleZone.Site.Authentification.Extensions
+@using MeepleZone.Site.Photos
 @using Microsoft.Extensions.Logging
 @implements IDisposable
 @inject NavigationManager Navigation
+@inject SuiviPhotoProfil Suivi
 @inject IDomaineCompte Domaine
 @inject ILogger<MenuUtilisateur> Journal
 
@@ -12,10 +14,10 @@
         <MudMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" AriaLabel="Menu de l'utilisateur"
                  OpenChanged="SurOuvertureAsync">
             <ActivatorContent Context="menu">
-                @* Avatar à initiales (photo du fournisseur : plus tard). Avec un ActivatorContent personnalisé,
-                   MudMenu ne branche pas le clic : le bouton appelle lui-même menu.ToggleAsync. *@
+                @* Avec un ActivatorContent personnalisé, MudMenu ne branche pas le clic : le bouton appelle lui-même
+                   menu.ToggleAsync. *@
                 <button type="button" class="mz-avatar-bouton" aria-label="Ouvrir le menu de l'utilisateur" @onclick="menu.ToggleAsync">
-                    <AvatarUtilisateur Nom="@authentification.User.NomAffichage()" Id="@authentification.User.Id()" />
+                    <AvatarUtilisateur Nom="@authentification.User.NomAffichage()" Id="@authentification.User.Id()" PhotoId="@photoId" />
                 </button>
             </ActivatorContent>
             <ChildContent>
@@ -49,27 +51,51 @@
 
 @code {
     private string? courriel;
+    private Guid? photoId;
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? Authentification { get; set; }
 
     // Courriel du compte (et non celui reçu du fournisseur), relu à chaque ouverture : il peut avoir été modifié
     // depuis le profil.
     private async Task SurOuvertureAsync(bool ouvert)
     {
-        if (!ouvert)
+        if (ouvert)
         {
-            return;
+            await ChargerProfilAsync();
         }
+    }
 
+    // La photo est affichée sur le bouton du menu : elle est lue dès que le composant apparaît.
+    protected override async Task OnInitializedAsync()
+    {
+        if (Authentification is not null && (await Authentification).User.Identity?.IsAuthenticated == true)
+        {
+            await ChargerProfilAsync();
+        }
+    }
+
+    private async Task ChargerProfilAsync()
+    {
         try
         {
             var profil = await Domaine.ObtenirProfilAsync(new ObtenirProfilRequete());
             courriel = profil?.Courriel;
+            photoId = profil?.PhotoId;
         }
         catch (Exception exception)
         {
-            // Le menu reste utilisable sans le courriel.
+            // Le menu reste utilisable sans le courriel ni la photo.
             courriel = null;
-            Journal.LogError(exception, "Chargement du courriel pour le menu impossible.");
+            photoId = null;
+            Journal.LogError(exception, "Chargement du profil pour le menu impossible.");
         }
+    }
+
+    private void SurPhotoModifiee(Guid? nouvelle)
+    {
+        photoId = nouvelle;
+        InvokeAsync(StateHasChanged);
     }
 
     [CascadingParameter]
@@ -88,6 +114,7 @@
     protected override void OnInitialized()
     {
         Navigation.LocationChanged += APresChangementDePage;
+        Suivi.PhotoModifiee += SurPhotoModifiee;
     }
 
     // Le composant n'a aucun paramètre : sans cet abonnement, il ne serait pas redessiné à chaque navigation
@@ -100,5 +127,6 @@
     public void Dispose()
     {
         Navigation.LocationChanged -= APresChangementDePage;
+        Suivi.PhotoModifiee -= SurPhotoModifiee;
     }
 }

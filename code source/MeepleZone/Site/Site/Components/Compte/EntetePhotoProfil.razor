@@ -1,0 +1,78 @@
+@using MeepleZone.Domaines.Compte
+@using MeepleZone.Domaines.Compte.Contrats.Modeles
+@using MeepleZone.Site.Photos
+@using Microsoft.Extensions.Logging
+@implements IDisposable
+@inject IDomaineCompte Domaine
+@inject IDialogService DialogService
+@inject SuiviPhotoProfil Suivi
+@inject ILogger<EntetePhotoProfil> Journal
+
+@* En-tête du profil : l'avatar est le bouton qui ouvre la fenêtre de la photo. *@
+<div class="mz-profil-entete">
+    <button type="button" class="mz-photo-bouton" aria-label="Modifier ma photo de profil" title="Modifier ma photo de profil"
+            disabled="@(!charge)" @onclick="OuvrirAsync">
+        <AvatarUtilisateur Nom="@Nom" Id="@Id" PhotoId="@photoId" Size="Size.Large" />
+        <span class="mz-photo-voile" aria-hidden="true">
+            <MudIcon Icon="@Icons.Material.Filled.Edit" Size="Size.Small" />
+        </span>
+        <span class="mz-photo-pastille" aria-hidden="true">
+            <MudIcon Icon="@Icons.Material.Filled.Edit" Style="font-size: 0.8rem;" />
+        </span>
+    </button>
+    <MudText Typo="Typo.h6" Class="mz-profil-nom">@(Nom ?? "Mon compte")</MudText>
+</div>
+
+@code {
+    private Guid? photoId;
+    private bool charge;
+
+    [Parameter]
+    public string? Nom { get; set; }
+
+    [Parameter]
+    public Guid? Id { get; set; }
+
+    protected override void OnInitialized()
+    {
+        Suivi.PhotoModifiee += SurPhotoModifiee;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var profil = await Domaine.ObtenirProfilAsync(new ObtenirProfilRequete());
+            photoId = profil?.PhotoId;
+            charge = profil is not null;
+        }
+        catch (Exception exception)
+        {
+            // L'erreur est déjà signalée à l'écran par la section de partage.
+            Journal.LogError(exception, "Chargement de la photo du compte impossible.");
+        }
+    }
+
+    private async Task OuvrirAsync()
+    {
+        var parametres = new DialogParameters<DialoguePhotoProfil>
+        {
+            { d => d.Nom, Nom },
+            { d => d.Id, Id },
+            { d => d.PhotoId, photoId }
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true };
+        await DialogService.ShowAsync<DialoguePhotoProfil>(null, parametres, options);
+    }
+
+    private void SurPhotoModifiee(Guid? nouvelle)
+    {
+        photoId = nouvelle;
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        Suivi.PhotoModifiee -= SurPhotoModifiee;
+    }
+}

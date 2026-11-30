@@ -9,6 +9,7 @@ using MeepleZone.Site.Authentification.Suppression;
 using MeepleZone.Site.BaseDonnees;
 using MeepleZone.Site.Components;
 using MeepleZone.Site.Extensions;
+using MeepleZone.Site.Photos;
 using MeepleZone.Site.Versionnage;
 using MeepleZone.Systeme.Donnees.BaseDonnees;
 using MeepleZone.Systeme.Donnees.Extensions;
@@ -89,6 +90,9 @@ builder.Services.AddOptions<MicrosoftAccountOptions>(MicrosoftAccountDefaults.Au
 // Identité de la session, requise par les gestionnaires des domaines Collection et Compte.
 builder.Services.AddScoped<IUtilisateurCourant, UtilisateurCourant>();
 
+// Un par circuit : le profil prévient le menu quand la photo change.
+builder.Services.AddScoped<SuiviPhotoProfil>();
+
 // IUtilisateurCourant lit l'utilisateur de la requête quand il n'y a pas de circuit Blazor (retour du fournisseur OAuth).
 builder.Services.AddHttpContextAccessor();
 
@@ -152,6 +156,10 @@ app.MapRazorComponents<App>()
 // Anonyme : le pipeline de déploiement l'interroge sans session.
 app.MapGet(GestionVersion.Route, (HttpResponse reponse, InformationsVersion version) => GestionVersion.Traiter(reponse, version))
     .AllowAnonymous();
+
+// Photos de profil : une session est exigée, puis le domaine vérifie le droit de voir la photo demandée.
+app.MapGet(GestionPhoto.Route, (Guid photoId, HttpResponse reponse, IDomaineCompte domaine) => GestionPhoto.Traiter(photoId, reponse, domaine))
+    .RequireAuthorization();
 
 // L'adresse de retour passe toujours par UrlRetour : seul un chemin local du site est accepté.
 app.MapGet("/connexion/Google", (string? retour, string? creation) => Results.Challenge(ProprietesConnexion.Creer(retour, creation), [GoogleDefaults.AuthenticationScheme]));
