@@ -1,7 +1,7 @@
 using MeepleZone.Domaines.Amitie.Contrats.Enums;
 using MeepleZone.Domaines.Amitie.Contrats.Modeles;
 using MeepleZone.Systeme.Depots;
-using MeepleZone.Systeme.Entites;
+using MeepleZone.Systeme.Depots.Modeles;
 using MeepleZone.Systeme.Entites.Constantes;
 using MeepleZone.Systeme.Interfaces;
 using MeepleZone.Systeme.Interfaces.Gestionnaires;
@@ -29,13 +29,22 @@ public class GestionnaireRequeteListerDemandesEnvoyees(IDepotAmitie depotAmitie,
         return new ListerDemandesEnvoyeesReponse([.. page.Items.Select(VersDto)], page.Total);
     }
 
-    // La saisie seule est montrée, et une demande ignorée paraît en attente.
-    private static DemandeEnvoyeeDto VersDto(DemandeAmitie demande)
+    // Une demande ignorée paraît en attente. Le nom et la photo ne sont montrés que selon la règle du code (ADR 0019).
+    private static DemandeEnvoyeeDto VersDto(ResultatDemandeEnvoyee resultat)
     {
+        var demande = resultat.Demande;
         var statut = demande.Statut == StatutsDemandeAmitie.Rejetee
             ? StatutDemandeEnvoyee.Rejetee
             : StatutDemandeEnvoyee.EnAttente;
+        var montrer = RegleDemandeParCode.MontreLaPersonne(demande);
 
-        return new DemandeEnvoyeeDto(demande.Id, demande.CodeDestinataire, demande.CourrielDestinataire, statut, demande.CreeLe, NomDestinataire: null, PhotoId: null);
+        return new DemandeEnvoyeeDto(
+            demande.Id,
+            demande.CodeDestinataire,
+            demande.CourrielDestinataire,
+            statut,
+            demande.CreeLe,
+            montrer ? resultat.NomDestinataire : null,
+            montrer ? resultat.PhotoId : null);
     }
 }
