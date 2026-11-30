@@ -4,6 +4,7 @@ using MeepleZone.Domaines.Compte.Contrats.Modeles;
 using MeepleZone.Domaines.Compte.Extensions;
 using MeepleZone.Domaines.Compte.Gestionnaires;
 using MeepleZone.Systeme.BaseTest;
+using MeepleZone.Systeme.Courriel.Contrats;
 using MeepleZone.Systeme.Depots;
 using MeepleZone.Systeme.Interfaces;
 using MeepleZone.Systeme.Interfaces.Gestionnaires;

@@ -1,4 +1,5 @@
-using MeepleZone.Systeme.Interfaces;
+using MeepleZone.Systeme.Courriel.Contrats;
+using MeepleZone.Systeme.Courriel.Contrats.Modeles;
 using System.Threading.Tasks;
 
 namespace MeepleZone.Systeme.Courriel;

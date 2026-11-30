@@ -13,6 +13,7 @@
         <Project Path="Systeme/BaseTest/MeepleZone.Systeme.BaseTest.csproj" />
     </Folder>
     <Folder Name="/Systeme/Courriel/">
+        <Project Path="Systeme/Courriel.Contrats/MeepleZone.Systeme.Courriel.Contrats.csproj" />
         <Project Path="Systeme/Courriel.Test/MeepleZone.Systeme.Courriel.Test.csproj" />
         <Project Path="Systeme/Courriel/MeepleZone.Systeme.Courriel.csproj" />
     </Folder>
@@ -26,6 +27,10 @@
     <Folder Name="/Systeme/Entites/">
         <Project Path="Systeme/Entites.Test/MeepleZone.Systeme.Entites.Test.csproj" />
         <Project Path="Systeme/Entites/MeepleZone.Systeme.Entites.csproj" />
+    </Folder>
+    <Folder Name="/Systeme/Noyau/">
+        <Project Path="Systeme/Noyau.Test/MeepleZone.Systeme.Noyau.Test.csproj" />
+        <Project Path="Systeme/Noyau/MeepleZone.Systeme.Noyau.csproj" />
     </Folder>
     <Folder Name="/Domaines/" />
     <Folder Name="/Domaines/Compte/">

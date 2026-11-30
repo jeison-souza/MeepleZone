@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <ItemGroup>
-        <ProjectReference Include="..\Interfaces\MeepleZone.Systeme.Interfaces.csproj" />
+        <ProjectReference Include="..\Courriel.Contrats\MeepleZone.Systeme.Courriel.Contrats.csproj" />
     </ItemGroup>
 
     <ItemGroup>

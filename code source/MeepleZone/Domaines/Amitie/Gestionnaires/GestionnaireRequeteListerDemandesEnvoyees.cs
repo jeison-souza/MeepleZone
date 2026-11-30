@@ -5,6 +5,7 @@ using MeepleZone.Systeme.Entites;
 using MeepleZone.Systeme.Entites.Constantes;
 using MeepleZone.Systeme.Interfaces;
 using MeepleZone.Systeme.Interfaces.Gestionnaires;
+using MeepleZone.Systeme.Noyau;
 using System;
 using System.Linq;
 using System.Threading.Tasks;

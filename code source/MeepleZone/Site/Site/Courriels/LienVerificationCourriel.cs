@@ -1,4 +1,4 @@
-using MeepleZone.Systeme.Interfaces;
+using MeepleZone.Systeme.Courriel.Contrats;
 using Microsoft.AspNetCore.DataProtection;
 using System;
 using System.Security.Cryptography;

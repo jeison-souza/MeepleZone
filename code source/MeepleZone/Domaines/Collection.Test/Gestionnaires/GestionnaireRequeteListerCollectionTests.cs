@@ -8,6 +8,7 @@ using MeepleZone.Systeme.Depots;
 using MeepleZone.Systeme.Depots.Modeles;
 using MeepleZone.Systeme.Entites;
 using MeepleZone.Systeme.Interfaces;
+using MeepleZone.Systeme.Noyau;
 using System;
 using System.Collections.Generic;
 using System.Linq;

@@ -1,6 +1,6 @@
 using System.Net.Mail;
 
-namespace MeepleZone.Systeme.Interfaces;
+namespace MeepleZone.Systeme.Noyau;
 
 public static class ValidationCourriel
 {

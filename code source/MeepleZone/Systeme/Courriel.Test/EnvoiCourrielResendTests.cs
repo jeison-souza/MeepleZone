@@ -1,5 +1,5 @@
 using FluentAssertions;
-using MeepleZone.Systeme.Interfaces;
+using MeepleZone.Systeme.Courriel.Contrats.Modeles;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Net;

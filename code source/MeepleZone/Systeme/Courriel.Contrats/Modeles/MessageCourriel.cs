@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace MeepleZone.Systeme.Interfaces;
+namespace MeepleZone.Systeme.Courriel.Contrats.Modeles;
 
 /// <summary>
 /// Courriel prêt à partir, indépendant du service d'envoi. La version texte et la version HTML disent la même chose.
