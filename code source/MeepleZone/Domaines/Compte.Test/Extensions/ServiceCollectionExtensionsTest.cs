@@ -6,6 +6,7 @@ using MeepleZone.Domaines.Compte.Gestionnaires;
 using MeepleZone.Systeme.BaseTest;
 using MeepleZone.Systeme.Courriel.Contrats;
 using MeepleZone.Systeme.Depots;
+using MeepleZone.Systeme.Images.Contrats;
 using MeepleZone.Systeme.Interfaces;
 using MeepleZone.Systeme.Interfaces.Gestionnaires;
 using Microsoft.Extensions.DependencyInjection;
@@ -39,6 +40,8 @@ public class ServiceCollectionExtensionsTest : BaseTest<ServiceCollection>
         InstanceTest.AddSingleton<ILienVerificationCourriel>(CreerFausse<ILienVerificationCourriel>().FakedObject);
         InstanceTest.AddSingleton<IRedacteurCourrielVerification>(CreerFausse<IRedacteurCourrielVerification>().FakedObject);
         InstanceTest.AddSingleton<IEnvoiCourriel>(CreerFausse<IEnvoiCourriel>().FakedObject);
+        InstanceTest.AddSingleton<IDepotPhoto>(CreerFausse<IDepotPhoto>().FakedObject);
+        InstanceTest.AddSingleton<ITraitementImage>(CreerFausse<ITraitementImage>().FakedObject);
 
         // Act
         var result = InstanceTest.AjouterDomaineCompte();
@@ -59,5 +62,8 @@ public class ServiceCollectionExtensionsTest : BaseTest<ServiceCollection>
         portee.ServiceProvider.GetRequiredService<IGestionnaireRequete<ProfilDto?, ObtenirProfilRequete>>().Should().BeOfType<GestionnaireRequeteObtenirProfil>();
         portee.ServiceProvider.GetRequiredService<IGestionnaireRequete<RegenererCodeAmitieReponse, RegenererCodeAmitieRequete>>().Should().BeOfType<GestionnaireRequeteRegenererCodeAmitie>();
         portee.ServiceProvider.GetRequiredService<IGestionnaireRequete<SupprimerCompteReponse, SupprimerCompteRequete>>().Should().BeOfType<GestionnaireRequeteSupprimerCompte>();
+        portee.ServiceProvider.GetRequiredService<IGestionnaireRequete<ModifierPhotoReponse, ModifierPhotoRequete>>().Should().BeOfType<GestionnaireRequeteModifierPhoto>();
+        portee.ServiceProvider.GetRequiredService<IGestionnaireRequete<PhotoDto?, ObtenirPhotoRequete>>().Should().BeOfType<GestionnaireRequeteObtenirPhoto>();
+        portee.ServiceProvider.GetRequiredService<IGestionnaireRequete<RetirerPhotoReponse, RetirerPhotoRequete>>().Should().BeOfType<GestionnaireRequeteRetirerPhoto>();
     }
 }

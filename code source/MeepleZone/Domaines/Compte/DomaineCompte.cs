@@ -12,9 +12,12 @@ public class DomaineCompte(
     IGestionnaireRequete<GererConnexionReponse, GererConnexionRequete> gestionnaireGererConnexion,
     IGestionnaireRequete<IReadOnlyList<ConnexionDto>, ListerConnexionsRequete> gestionnaireListerConnexions,
     IGestionnaireRequete<LierFournisseurReponse, LierFournisseurRequete> gestionnaireLierFournisseur,
+    IGestionnaireRequete<ModifierPhotoReponse, ModifierPhotoRequete> gestionnaireModifierPhoto,
     IGestionnaireRequete<ModifierVisibiliteReponse, ModifierVisibiliteRequete> gestionnaireModifierVisibilite,
+    IGestionnaireRequete<PhotoDto?, ObtenirPhotoRequete> gestionnaireObtenirPhoto,
     IGestionnaireRequete<ProfilDto?, ObtenirProfilRequete> gestionnaireObtenirProfil,
     IGestionnaireRequete<RegenererCodeAmitieReponse, RegenererCodeAmitieRequete> gestionnaireRegenererCodeAmitie,
+    IGestionnaireRequete<RetirerPhotoReponse, RetirerPhotoRequete> gestionnaireRetirerPhoto,
     IGestionnaireRequete<SupprimerCompteReponse, SupprimerCompteRequete> gestionnaireSupprimerCompte)
     : IDomaineCompte
 {
@@ -37,6 +40,27 @@ public class DomaineCompte(
     private readonly IGestionnaireRequete<RegenererCodeAmitieReponse, RegenererCodeAmitieRequete> _gestionnaireRegenererCodeAmitie = gestionnaireRegenererCodeAmitie;
 
     private readonly IGestionnaireRequete<SupprimerCompteReponse, SupprimerCompteRequete> _gestionnaireSupprimerCompte = gestionnaireSupprimerCompte;
+
+    private readonly IGestionnaireRequete<ModifierPhotoReponse, ModifierPhotoRequete> _gestionnaireModifierPhoto = gestionnaireModifierPhoto;
+
+    private readonly IGestionnaireRequete<PhotoDto?, ObtenirPhotoRequete> _gestionnaireObtenirPhoto = gestionnaireObtenirPhoto;
+
+    private readonly IGestionnaireRequete<RetirerPhotoReponse, RetirerPhotoRequete> _gestionnaireRetirerPhoto = gestionnaireRetirerPhoto;
+
+    public Task<ModifierPhotoReponse> ModifierPhotoAsync(ModifierPhotoRequete requete)
+    {
+        return _gestionnaireModifierPhoto.TraiterAsync(requete);
+    }
+
+    public Task<PhotoDto?> ObtenirPhotoAsync(ObtenirPhotoRequete requete)
+    {
+        return _gestionnaireObtenirPhoto.TraiterAsync(requete);
+    }
+
+    public Task<RetirerPhotoReponse> RetirerPhotoAsync(RetirerPhotoRequete requete)
+    {
+        return _gestionnaireRetirerPhoto.TraiterAsync(requete);
+    }
 
     public Task<ConfirmerCourrielReponse> ConfirmerCourrielAsync(ConfirmerCourrielRequete requete)
     {

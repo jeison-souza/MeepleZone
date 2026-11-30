@@ -12,6 +12,7 @@ using MeepleZone.Site.Extensions;
 using MeepleZone.Site.Versionnage;
 using MeepleZone.Systeme.Donnees.BaseDonnees;
 using MeepleZone.Systeme.Donnees.Extensions;
+using MeepleZone.Systeme.Images.Extensions;
 using MeepleZone.Systeme.Interfaces;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -97,6 +98,7 @@ builder.Services.AjouterVerificationCourriel(builder.Configuration, builder.Envi
 builder.Services
     .AjouterSystemeDonnees(builder.Configuration.GetConnectionString("MeepleZone") ?? throw new InvalidOperationException("ConnectionStrings:MeepleZone manquant."))
     .ConfigurerParametresVerificationCourriel(builder.Configuration)
+    .AjouterTraitementImages()
     .AjouterDomaineCompte()
     .AjouterDomaineCollection()
     .ConfigurerParametresAmitie(builder.Configuration)
