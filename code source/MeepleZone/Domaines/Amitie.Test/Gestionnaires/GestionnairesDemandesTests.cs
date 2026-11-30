@@ -51,7 +51,7 @@ public class GestionnaireRequeteListerDemandesRecuesTests : BaseTestDemandes<Ges
 
         // Assert
         result.Total.Should().Be(11);
-        result.Items.Should().Equal(new DemandeRecueDto(demande.Id, demande.NomDemandeur, demande.CreeLe));
+        result.Items.Should().Equal(new DemandeRecueDto(demande.Id, demande.NomDemandeur, demande.CreeLe, null));
     }
 }
 
@@ -80,7 +80,7 @@ public class GestionnaireRequeteListerDemandesEnvoyeesTests : BaseTestDemandes<G
 
         // Assert
         result.Total.Should().Be(1);
-        result.Items.Should().Equal(new DemandeEnvoyeeDto(demande.Id, null, "ami@exemple.ca", attendu, demande.CreeLe));
+        result.Items.Should().Equal(new DemandeEnvoyeeDto(demande.Id, null, "ami@exemple.ca", attendu, demande.CreeLe, null, null));
     }
 }
 
@@ -200,7 +200,7 @@ public class GestionnaireRequeteListerAmisTests : BaseTestDemandes<GestionnaireR
 
         // Assert
         result.Total.Should().Be(1);
-        result.Items.Should().Equal(new AmiDto(AutreId, "Camille", depuis, attendu));
+        result.Items.Should().Equal(new AmiDto(AutreId, "Camille", depuis, attendu, null));
     }
 }
 

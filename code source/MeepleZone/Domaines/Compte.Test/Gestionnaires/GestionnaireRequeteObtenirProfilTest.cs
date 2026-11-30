@@ -44,7 +44,7 @@ public class GestionnaireRequeteObtenirProfilTest : BaseTest<GestionnaireRequete
         var result = await InstanceTest.TraiterAsync(requete);
 
         // Assert
-        result.Should().Be(new ProfilDto(utilisateur.NomAffichage, utilisateur.Courriel, utilisateur.CodeAmitie, attendue, CourrielVerifie: true));
+        result.Should().Be(new ProfilDto(utilisateur.NomAffichage, utilisateur.Courriel, utilisateur.CodeAmitie, attendue, CourrielVerifie: true, utilisateur.PhotoId));
     }
 
     [Theory]

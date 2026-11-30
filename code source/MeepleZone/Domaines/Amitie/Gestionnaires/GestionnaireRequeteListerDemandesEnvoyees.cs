@@ -36,6 +36,6 @@ public class GestionnaireRequeteListerDemandesEnvoyees(IDepotAmitie depotAmitie,
             ? StatutDemandeEnvoyee.Rejetee
             : StatutDemandeEnvoyee.EnAttente;
 
-        return new DemandeEnvoyeeDto(demande.Id, demande.CodeDestinataire, demande.CourrielDestinataire, statut, demande.CreeLe);
+        return new DemandeEnvoyeeDto(demande.Id, demande.CodeDestinataire, demande.CourrielDestinataire, statut, demande.CreeLe, NomDestinataire: null, PhotoId: null);
     }
 }

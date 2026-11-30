@@ -25,7 +25,7 @@ public class GestionnaireRequeteListerAmis(IDepotAmitie depotAmitie, IUtilisateu
         var page = await _depotAmitie.ListerAmisAsync(_utilisateurCourant.Id, saut, requete.TaillePage);
 
         return new ListerAmisReponse(
-            [.. page.Items.Select(a => new AmiDto(a.UtilisateurId, a.NomAffichage, a.AmisDepuis, a.VisibiliteCollection == VisibilitesCollection.Amis))],
+            [.. page.Items.Select(a => new AmiDto(a.UtilisateurId, a.NomAffichage, a.AmisDepuis, a.VisibiliteCollection == VisibilitesCollection.Amis, PhotoId: null))],
             page.Total);
     }
 }
