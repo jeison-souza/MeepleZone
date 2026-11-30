@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Version** | 0.13 ([historique des versions](#historique-des-versions)) |
-| **Date** | 28 novembre 2026 |
+| **Version** | 0.14 ([historique des versions](#historique-des-versions)) |
+| **Date** | 30 novembre 2026 |
 | **Statut** | Complet pour le produit minimal viable; sujet à révision après la mise en œuvre de l'authentification par les fournisseurs d'identité et les premiers tests contre une base de données réelle |
 | **Portée** | Comptes, annexes, catalogue de jeux, collection et amitiés |
 
@@ -196,7 +196,7 @@ Conserve un fichier téléversé (pour l'instant des images) dans la base de don
 | Colonne | Type | Contraintes | Description |
 |---|---|---|---|
 | `id` | `uuid` | `PRIMARY KEY` | Identifiant de l'annexe. |
-| `nom_fichier` | `text` | `NOT NULL`, `CHECK (char_length(nom_fichier) BETWEEN 1 AND 255)`¹ | Nom du fichier tel qu'il sera affiché ou proposé au téléchargement. Pour une photo de profil récupérée chez un fournisseur, un nom généré (par exemple `photo-profil.webp`). |
+| `nom_fichier` | `text` | `NOT NULL`, `CHECK (char_length(nom_fichier) BETWEEN 1 AND 255)`¹ | Nom du fichier tel qu'il sera affiché ou proposé au téléchargement. Pour une photo de profil, un nom produit par l'application (`photo-profil.webp`). |
 | `contenu` | `bytea` | `NOT NULL` | Le fichier, ici une image redimensionnée et réencodée. |
 | `type_mime` | `text` | `NOT NULL` | Format du fichier (`image/webp`, `image/jpeg`). |
 | `taille_octets` | `integer` | `NOT NULL`, `CHECK (taille_octets > 0)`¹ | Taille du contenu, pour la limiter et la vérifier. |
@@ -206,11 +206,12 @@ Conserve un fichier téléversé (pour l'instant des images) dans la base de don
 Règles :
 
 - Les références vont de la table qui utilise l'annexe vers l'annexe : `utilisateur.photo_id` et `jeu.couverture_id`. L'annexe ne connaît pas son utilisateur, ce qui évite une association polymorphe sans clé étrangère.
-- Une annexe est immuable : pour changer une photo, une nouvelle annexe est créée, la référence est mise à jour et l'ancienne est supprimée. L'identifiant suffit alors à mettre l'image en cache.
+- Une annexe est immuable : pour changer une photo, une nouvelle annexe est créée, la référence est mise à jour et l'ancienne est supprimée. L'identifiant suffit alors à mettre l'image en cache; pour une photo de profil, ce cache est privé et d'une durée d'un jour, pour que les droits soient revérifiés ([ADR 0019](../adr/0019-photo-de-profil.md)).
 - « Qui l'a créée » (`cree_par_id`) est distinct de « qui l'utilise » : la couverture d'un jeu reste en place si la personne qui l'a téléversée supprime son compte.
 - Le nom du fichier est une donnée fournie par l'utilisateur : il est nettoyé avant d'être enregistré (sans chemin ni caractères de contrôle) et ne sert jamais à construire un chemin sur un disque. Comme l'image est réencodée, son extension correspond au `type_mime` conservé.
-- La photo de profil est téléchargée une seule fois, à la première connexion, depuis l'adresse fournie par le fournisseur, avec une limite de taille. Elle est ensuite redimensionnée et réencodée avant d'être conservée.
-- La photo est facultative : sans photo, l'interface affiche un avatar avec les initiales.
+- La photo de profil est téléversée par la personne : un fichier JPEG, PNG ou WebP d'au plus 5 Mo et 40 mégapixels. Elle est recadrée au centre et conservée en WebP de 256 × 256 pixels, sans métadonnées; le fichier reçu n'est pas conservé ([ADR 0019](../adr/0019-photo-de-profil.md)). La reprise de la photo du fournisseur est envisagée pour plus tard.
+- La photo est facultative : sans photo, l'interface affiche un avatar avec les initiales. La personne peut la remplacer ou la retirer.
+- La photo n'est visible que par la personne, ses amis, la personne à qui elle a envoyé une demande d'amitié encore dans ses demandes reçues, et la personne qui lui a envoyé une demande par code d'amitié encore affichée « en attente » (voir [`demande_amitie`](#table-demande_amitie)).
 - La photo est un renseignement personnel : elle est supprimée avec le compte (ADR 0006).
 
 ### Table `demande_verification`
@@ -510,12 +511,12 @@ Contraintes sur la table :
 
 Règles :
 
-- **Ce que voit la personne qui demande :** `en_attente` et `ignoree` s'affichent toutes deux comme « en attente » (elle ne peut pas savoir qu'on l'a ignorée); `rejetee` s'affiche comme « rejetée ». Elle voit le courriel ou le code qu'elle a saisi, jamais le nom ni la photo du compte correspondant avant l'acceptation : sans cela, la demande révélerait qui est inscrit.
+- **Ce que voit la personne qui demande :** `en_attente` et `ignoree` s'affichent toutes deux comme « en attente » (elle ne peut pas savoir qu'on l'a ignorée); `rejetee` s'affiche comme « rejetée ». Elle voit le courriel ou le code qu'elle a saisi. Pour une demande **par courriel**, jamais le nom ni la photo du compte correspondant avant l'acceptation : sans cela, la demande révélerait qui est inscrit. Pour une demande **par code d'amitié** (`code_destinataire` renseigné), elle voit aussi le nom et la photo tant que la demande s'affiche « en attente », et plus après un rejet ([ADR 0019](../adr/0019-photo-de-profil.md)). `destinataire_id` seul ne suffit pas à les montrer, puisqu'une demande par courriel peut aussi être rattachée à un compte.
 - **Ce que fait la personne qui reçoit :** accepter (la demande disparaît et l'amitié naît), rejeter (`rejetee`) ou ignorer (`ignoree`, pour la retirer de sa boîte sans le dire). Elle voit les demandes rattachées à son compte, et seulement celles-là : une demande faite avec son code d'amitié est visible dès son envoi, même sans courriel; une demande faite avec son courriel ne l'est qu'une fois ce courriel vérifié.
 - **Annuler :** la personne qui demande peut supprimer sa demande à tout moment, quel que soit l'état. La ligne disparaît.
 - **Limite :** une personne a au plus **5** demandes envoyées à la fois, quel que soit leur état, y compris les demandes `rejetee` : tout ce qui figure dans la liste de ses demandes compte. Le nombre est un paramètre de configuration, et la règle est appliquée par le code. Comme les demandes ne s'expirent pas (cela exigerait une tâche planifiée), annuler une demande, ou retirer de la liste une demande rejetée, est le moyen de libérer une place.
 - **Demandes croisées :** si une personne demande l'amitié de quelqu'un dont elle a déjà une demande en attente, rattachée à son compte, la demande existante est acceptée au lieu d'en créer une seconde. Une demande non rattachée, donc invisible, n'est jamais acceptée de cette façon.
-- **Doublons :** quand la personne visée a déjà une demande de la même personne, aucune seconde demande n'est créée et aucune erreur n'est signalée. Une personne qui possède à la fois le code et le courriel d'une autre peut ainsi déduire qu'ils vont ensemble : risque jugé faible, puisque ces deux renseignements viennent normalement de la personne elle-même.
+- **Doublons :** quand la personne visée a déjà une demande de la même personne, aucune seconde demande n'est créée et aucune erreur n'est signalée. Une personne qui possède à la fois le code et le courriel d'une autre peut ainsi déduire qu'ils vont ensemble, et associer le courriel au nom montré par la demande par code : risque jugé faible, puisque ces deux renseignements viennent normalement de la personne elle-même. Dans l'ordre inverse, la demande par courriel reste la seule et ne montre ni nom ni photo.
 - **Rattachement à la vérification d'un courriel :** les demandes non rattachées faites à ce courriel reçoivent `destinataire_id`; la saisie est conservée. Une demande est plutôt supprimée si la même personne en a déjà une rattachée au compte, si les deux personnes sont déjà amies, ou si elle vient de ce compte. Ce rattachement sera mis en œuvre avec la vérification du courriel.
 - **Changement de courriel :** les demandes rattachées suivent le compte et restent visibles. Les demandes non rattachées à l'ancien courriel le demeurent.
 - **Demande à soi-même par courriel :** refusée par le code, qui compare le courriel saisi avec celui du compte.
@@ -594,5 +595,6 @@ Amitiés :
 | 0.11 | 27 novembre 2026 | Migration des amitiés : `demande_amitie` et `amitie`, avec leurs contraintes `CHECK`, leurs clés étrangères et leurs index, dont un index non unique sur `demande_amitie.courriel_destinataire`. Les dix tables du schéma sont migrées. |
 | 0.12 | 27 novembre 2026 | Colonne `demande_amitie.code_destinataire` : la demande conserve la saisie (code ou courriel) et n'est rattachée à un compte que lorsque la personne visée est établie. `destinataire_id` n'est plus exclusif avec `courriel_destinataire`. Une demande par code est visible sans courriel vérifié (ADR 0004, règles 3 et 5). `courriel_verifie_le` ne dépend que du code envoyé par MeepleZone. |
 | 0.13 | 28 novembre 2026 | Règles des demandes d'amitié : les demandes rejetées comptent dans la limite de 5; au rattachement, une demande entre deux personnes déjà amies est supprimée. Courriel du compte : unicité limitée aux courriels vérifiés et enregistrement dès la saisie ([ADR 0016](../adr/0016-ajout-et-modification-du-courriel.md) et [ADR 0017](../adr/0017-verification-du-courriel.md)). La vérification du courriel se fait par un lien, et non plus par un code. Migrations : index unique limité aux courriels vérifiés et table `demande_verification`. |
+| 0.14 | 30 novembre 2026 | Photo de profil téléversée par la personne : formats, limites, image conservée, visibilité et cache. Une demande d'amitié par code montre le nom et la photo tant qu'elle est en attente ([ADR 0019](../adr/0019-photo-de-profil.md)). Aucune migration. |
 
 Le numéro de version monte à chaque ajout ou modification importante du schéma. La version 1.0 correspondra au schéma complet du produit minimal viable.

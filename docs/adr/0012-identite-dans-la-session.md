@@ -1,6 +1,6 @@
 # ADR 0012 : Identité de la session et extraction des revendications du fournisseur
 
-- **Statut :** accepté, amendé le 2026-11-12 (personne connectée dans les domaines)
+- **Statut :** accepté, amendé le 2026-11-12 (personne connectée dans les domaines) et le 2026-11-30 (photo de profil)
 - **Date :** 2026-11-10
 
 ## Contexte
@@ -46,14 +46,14 @@ Contraintes :
 - **Microsoft : option B.** Les actions de revendications par défaut sont retirées et trois sont déclarées : `id` pour l'identifiant, `displayName` pour le nom et `mail` pour le courriel. Le `userPrincipalName` n'est jamais utilisé comme courriel. Un compte Microsoft sans `mail` donne un compte sans courriel.
 - **Compte probable : option A.** Quand le domaine répond « compte probable », une exception sans données (`CompteProbableException`) est levée; le traitement des échecs la reconnaît, ne la consigne pas comme une erreur et redirige vers `/connexion-requise?motif=compte-probable`. L'adresse ne contient aucune donnée de la personne : seulement le motif, le fournisseur (pris dans la liste fermée de l'application) et une page de retour revalidée.
 - **Marqueur de création forcée.** L'écran de choix permet de créer un nouveau compte; le défi de connexion reprend alors avec un marqueur dans `AuthenticationProperties.Items` (clé `ForcerCreation`, valeur exacte `true`; toute autre valeur est ignorée). `OnCreatingTicket` le lit et le transmet au domaine. Le marqueur n'est pas un contrôle de sécurité : l'authentification reste chez le fournisseur, et le forçage ne contourne que la détection de compte probable ([ADR 0004](0004-liaison-comptes-fournisseurs.md), règle 1).
-- **Affichage.** Le menu et le profil lisent seulement le cookie. La photo n'est pas conservée : l'interface dessine les initiales du nom.
+- **Affichage (amendement du 2026-11-30).** Le cookie ne contient aucune photo ni son identifiant. Le menu et le profil lisent l'identifiant de la photo avec le profil du compte, de sorte qu'un changement est visible sans nouvelle connexion. Sans photo, l'interface dessine les initiales du nom. La photo est téléversée par la personne ([ADR 0019](0019-photo-de-profil.md)); celle du fournisseur n'est pas conservée.
 - **Personne connectée dans les domaines (amendement du 2026-11-12).** Un domaine qui agit pour la personne connectée (la collection) ne reçoit jamais son identifiant dans les requêtes : il dépend de l'interface `IUtilisateurCourant` (`Systeme/Interfaces`), qui expose le GUID interne (`Id`) et lève une exception quand personne n'est authentifié. Le site l'implémente à partir de la revendication `NameIdentifier` du cookie, avec une durée de vie par étendue. Une requête ne peut donc pas viser une autre personne, et le domaine ne connaît ni ASP.NET Core ni les revendications. Une possession qui n'appartient pas à la personne est traitée comme introuvable, sans révéler qu'elle existe.
 
 ## Conséquences
 
 ### Positives
 
-- Aucune lecture de la base pour connaître la personne connectée : tout ce que l'interface affiche vient du cookie.
+- Aucune lecture de la base pour connaître la personne connectée. Ce qui peut changer pendant la session, comme le courriel affiché et la photo, est relu avec le profil.
 - Le compte existe dès la fin de la connexion; aucune page n'a à le créer ni à traiter un compte absent.
 - Le cookie porte l'identifiant interne, ce qui évite de mélanger identifiant du fournisseur et identifiant de l'application.
 - Aucun courriel ne provient d'un nom de connexion : l'unicité et la détection de compte probable comparent de vrais courriels.
@@ -78,6 +78,7 @@ Contraintes :
 - [ADR 0009](0009-organisation-de-la-solution.md) : le site appelle seulement l'interface d'entrée du domaine.
 - [ADR 0010](0010-identifiants-et-horodatages.md) : GUID interne de version 7.
 - [ADR 0011](0011-concurrence-et-contrats-de-depot.md) : concurrence à l'enregistrement du compte.
+- [ADR 0019](0019-photo-de-profil.md) : photo de profil téléversée par la personne.
 
 ## Sources
 
