@@ -12,6 +12,14 @@ on:
   # Déclenchement manuel (bouton « Run workflow »), sur main : reconstruit, publie et redéploie.
   workflow_dispatch:
 
+# Sur main, une seule exécution à la fois, de la compilation au déploiement : sinon, un build plus ancien peut publier
+# « latest » après un build plus récent. L'exécution en cours n'est jamais interrompue; seule la plus récente attend son
+# tour (une exécution déjà en attente est annulée, son code étant repris par la suivante).
+# Les demandes de tirage et les étiquettes reçoivent un groupe propre à chaque exécution : elles n'attendent rien.
+concurrency:
+  group: ${{ github.ref == 'refs/heads/main' && 'pipeline-main' || format('pipeline-{0}', github.run_id) }}
+  cancel-in-progress: false
+
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
