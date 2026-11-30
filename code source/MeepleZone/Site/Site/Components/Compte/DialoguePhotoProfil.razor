@@ -6,18 +6,37 @@
 @using MeepleZone.Site.Photos
 @using Microsoft.Extensions.Logging
 @using System.IO
+@implements IAsyncDisposable
 @inject IDomaineCompte Domaine
 @inject SuiviPhotoProfil Suivi
+@inject ISnackbar Snackbar
+@inject IJSRuntime Navigateur
 @inject ILogger<DialoguePhotoProfil> Journal
 
-@* Choisir une image l'enregistre aussitôt; la fenêtre reste ouverte pour montrer le résultat. *@
-<MudDialog>
+@* L'image choisie est d'abord ajustée dans le navigateur : rien n'est enregistré avant « Enregistrer ». *@
+<MudDialog ActionsClass="flex-wrap justify-end">
     <TitleContent>
         <MudText Typo="Typo.h6">Photo de profil</MudText>
     </TitleContent>
     <DialogContent>
         <div class="mz-photo-apercu">
-            <AvatarUtilisateur Nom="@Nom" Id="@Id" PhotoId="@photoActuelle" Class="mz-photo-grande" />
+            @if (!ajustement)
+            {
+                <AvatarUtilisateur Nom="@Nom" Id="@Id" PhotoId="@photoActuelle" Class="mz-photo-grande" />
+            }
+
+            @* Toujours présent, car le module JavaScript y dessine avant qu'il soit montré. *@
+            <div class="mz-ajustement" hidden="@(!ajustement)">
+                <div class="mz-recadrage">
+                    <canvas @ref="canevas" tabindex="0"
+                            aria-label="Image à placer : les flèches la déplacent, les touches + et - changent le zoom"></canvas>
+                </div>
+                <label class="mz-zoom">
+                    <span>Zoom</span>
+                    <input @ref="curseur" type="range" min="1" max="1" step="0.01" />
+                </label>
+            </div>
+
             @if (enCours)
             {
                 <MudProgressLinear Indeterminate="true" aria-label="Traitement en cours" />
@@ -29,33 +48,67 @@
             <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mb-3">@erreur</MudAlert>
         }
 
-        <MudText Typo="Typo.body2" Class="mb-2">JPEG, PNG ou WebP, 5 Mo au maximum. L'image est recadrée au centre.</MudText>
+        <MudText Typo="Typo.body2" Class="mb-2">
+            @if (ajustement)
+            {
+                @:Faites glisser l'image pour la placer. Rien n'est enregistré avant «&nbsp;Enregistrer&nbsp;».
+            }
+            else
+            {
+                @:JPEG, PNG ou WebP, 5 Mo au maximum.
+            }
+        </MudText>
         <MudText Typo="Typo.body2">
             Visible par vos amis, par les personnes à qui vous envoyez une demande et par celles qui vous en envoient une
             avec votre code.
         </MudText>
     </DialogContent>
     <DialogActions>
-        @if (photoActuelle is not null)
+        @if (!ajustement && photoActuelle is not null)
         {
             <MudButton Color="Color.Error" Disabled="enCours" OnClick="RetirerAsync">Retirer la photo</MudButton>
             <MudSpacer />
         }
-        <MudButton OnClick="Fermer" Disabled="enCours">Fermer</MudButton>
-        <MudFileUpload T="IBrowserFile" @ref="televersement" Accept=".jpg,.jpeg,.png,.webp" FilesChanged="EnvoyerAsync"
-                       Disabled="enCours">
-            <CustomContent Context="fichier">
-                <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="enCours"
-                           OnClick="fichier.OpenFilePickerAsync">Choisir une image</MudButton>
-            </CustomContent>
-        </MudFileUpload>
+        @if (ajustement)
+        {
+            <MudButton OnClick="AnnulerAsync" Disabled="enCours">Annuler</MudButton>
+        }
+        else
+        {
+            <MudButton OnClick="Fermer" Disabled="enCours">Fermer</MudButton>
+        }
+        <div @ref="zoneChoix" class="mz-choix">
+            <MudFileUpload T="IBrowserFile" @ref="televersement" Accept=".jpg,.jpeg,.png,.webp" FilesChanged="ChoisirAsync"
+                           Disabled="enCours">
+                <CustomContent Context="fichier">
+                    <MudButton Color="Color.Primary" Variant="@(ajustement ? Variant.Text : Variant.Filled)"
+                               Disabled="enCours" OnClick="fichier.OpenFilePickerAsync">
+                        @(ajustement ? "Autre image" : "Choisir une image")
+                    </MudButton>
+                </CustomContent>
+            </MudFileUpload>
+        </div>
+        @if (ajustement)
+        {
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="enCours" OnClick="EnregistrerAsync">
+                Enregistrer
+            </MudButton>
+        }
     </DialogActions>
 </MudDialog>
 
 @code {
+    private const string CheminModule = "./Components/Compte/DialoguePhotoProfil.razor.js";
+
     private MudFileUpload<IBrowserFile>? televersement;
+    private ElementReference zoneChoix;
+    private ElementReference canevas;
+    private ElementReference curseur;
+    private IJSObjectReference? module;
+    private IJSObjectReference? recadrage;
     private Guid? photoActuelle;
     private string? erreur;
+    private bool ajustement;
     private bool enCours;
 
     [CascadingParameter]
@@ -75,7 +128,7 @@
         photoActuelle = PhotoId;
     }
 
-    private async Task EnvoyerAsync(IBrowserFile? fichier)
+    private async Task ChoisirAsync(IBrowserFile? fichier)
     {
         if (fichier is null || enCours)
         {
@@ -87,31 +140,29 @@
 
         try
         {
-            if (fichier.Size > LimitesPhoto.TailleMaximaleOctets)
+            erreur = MessagesPhoto.PourChoix(fichier.Size, fichier.ContentType);
+
+            if (erreur is not null)
             {
-                erreur = MessagesPhoto.FichierTropGros;
+                ajustement = false;
                 return;
             }
 
-            using var contenu = new MemoryStream();
-            await using (var flux = fichier.OpenReadStream(LimitesPhoto.TailleMaximaleOctets))
+            if (recadrage is null)
             {
-                await flux.CopyToAsync(contenu);
+                module = await Navigateur.InvokeAsync<IJSObjectReference>("import", CheminModule);
+                recadrage = await module.InvokeAsync<IJSObjectReference>("creer", zoneChoix, canevas, curseur);
             }
 
-            var reponse = await Domaine.ModifierPhotoAsync(new ModifierPhotoRequete(contenu.ToArray()));
-            erreur = MessagesPhoto.PourModification(reponse.Statut);
-
-            if (reponse.Statut == StatutModificationPhoto.Modifiee)
-            {
-                photoActuelle = reponse.PhotoId;
-                Suivi.Signaler(photoActuelle);
-            }
+            var etat = await recadrage.InvokeAsync<string>("ouvrir");
+            erreur = MessagesPhoto.PourOuverture(etat);
+            ajustement = erreur is null;
         }
         catch (Exception exception)
         {
-            Journal.LogError(exception, "Enregistrement de la photo de profil impossible.");
+            Journal.LogError(exception, "Ouverture de l'image choisie impossible.");
             erreur = MessagesPhoto.EnvoiImpossible;
+            ajustement = false;
         }
         finally
         {
@@ -122,6 +173,57 @@
             }
 
             enCours = false;
+        }
+    }
+
+    private async Task EnregistrerAsync()
+    {
+        if (enCours || recadrage is null)
+        {
+            return;
+        }
+
+        enCours = true;
+        erreur = null;
+
+        try
+        {
+            using var contenu = new MemoryStream();
+            await using (var reference = await recadrage.InvokeAsync<IJSStreamReference>("exporter"))
+            await using (var flux = await reference.OpenReadStreamAsync(LimitesPhoto.TailleMaximaleOctets))
+            {
+                await flux.CopyToAsync(contenu);
+            }
+
+            var reponse = await Domaine.ModifierPhotoAsync(new ModifierPhotoRequete(contenu.ToArray()));
+            erreur = MessagesPhoto.PourModification(reponse.Statut);
+
+            if (reponse.Statut == StatutModificationPhoto.Modifiee)
+            {
+                Suivi.Signaler(reponse.PhotoId);
+                Snackbar.Add("Votre photo a été enregistrée.", Severity.Success);
+                MudDialog.Close();
+            }
+        }
+        catch (Exception exception)
+        {
+            Journal.LogError(exception, "Enregistrement de la photo de profil impossible.");
+            erreur = MessagesPhoto.EnvoiImpossible;
+        }
+        finally
+        {
+            enCours = false;
+        }
+    }
+
+    private async Task AnnulerAsync()
+    {
+        ajustement = false;
+        erreur = null;
+
+        if (recadrage is not null)
+        {
+            await recadrage.InvokeVoidAsync("fermer");
         }
     }
 
@@ -158,4 +260,25 @@
     }
 
     private void Fermer() => MudDialog.Close();
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (recadrage is not null)
+            {
+                await recadrage.InvokeVoidAsync("detruire");
+                await recadrage.DisposeAsync();
+            }
+
+            if (module is not null)
+            {
+                await module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // La page est déjà fermée : il n'y a plus rien à libérer dans le navigateur.
+        }
+    }
 }
