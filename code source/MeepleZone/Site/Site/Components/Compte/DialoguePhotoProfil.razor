@@ -1,0 +1,161 @@
+@using MeepleZone.Domaines.Compte
+@using MeepleZone.Domaines.Compte.Contrats.Constantes
+@using MeepleZone.Domaines.Compte.Contrats.Enums
+@using MeepleZone.Domaines.Compte.Contrats.Modeles
+@using MeepleZone.Site.Affichage
+@using MeepleZone.Site.Photos
+@using Microsoft.Extensions.Logging
+@using System.IO
+@inject IDomaineCompte Domaine
+@inject SuiviPhotoProfil Suivi
+@inject ILogger<DialoguePhotoProfil> Journal
+
+@* Choisir une image l'enregistre aussitôt; la fenêtre reste ouverte pour montrer le résultat. *@
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">Photo de profil</MudText>
+    </TitleContent>
+    <DialogContent>
+        <div class="mz-photo-apercu">
+            <AvatarUtilisateur Nom="@Nom" Id="@Id" PhotoId="@photoActuelle" Class="mz-photo-grande" />
+            @if (enCours)
+            {
+                <MudProgressLinear Indeterminate="true" aria-label="Traitement en cours" />
+            }
+        </div>
+
+        @if (erreur is not null)
+        {
+            <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mb-3">@erreur</MudAlert>
+        }
+
+        <MudText Typo="Typo.body2" Class="mb-2">JPEG, PNG ou WebP, 5 Mo au maximum. L'image est recadrée au centre.</MudText>
+        <MudText Typo="Typo.body2">
+            Visible par vos amis, par les personnes à qui vous envoyez une demande et par celles qui vous en envoient une
+            avec votre code.
+        </MudText>
+    </DialogContent>
+    <DialogActions>
+        @if (photoActuelle is not null)
+        {
+            <MudButton Color="Color.Error" Disabled="enCours" OnClick="RetirerAsync">Retirer la photo</MudButton>
+            <MudSpacer />
+        }
+        <MudButton OnClick="Fermer" Disabled="enCours">Fermer</MudButton>
+        <MudFileUpload T="IBrowserFile" @ref="televersement" Accept=".jpg,.jpeg,.png,.webp" FilesChanged="EnvoyerAsync"
+                       Disabled="enCours">
+            <CustomContent Context="fichier">
+                <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="enCours"
+                           OnClick="fichier.OpenFilePickerAsync">Choisir une image</MudButton>
+            </CustomContent>
+        </MudFileUpload>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private MudFileUpload<IBrowserFile>? televersement;
+    private Guid? photoActuelle;
+    private string? erreur;
+    private bool enCours;
+
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public string? Nom { get; set; }
+
+    [Parameter]
+    public Guid? Id { get; set; }
+
+    [Parameter]
+    public Guid? PhotoId { get; set; }
+
+    protected override void OnInitialized()
+    {
+        photoActuelle = PhotoId;
+    }
+
+    private async Task EnvoyerAsync(IBrowserFile? fichier)
+    {
+        if (fichier is null || enCours)
+        {
+            return;
+        }
+
+        enCours = true;
+        erreur = null;
+
+        try
+        {
+            if (fichier.Size > LimitesPhoto.TailleMaximaleOctets)
+            {
+                erreur = MessagesPhoto.FichierTropGros;
+                return;
+            }
+
+            using var contenu = new MemoryStream();
+            await using (var flux = fichier.OpenReadStream(LimitesPhoto.TailleMaximaleOctets))
+            {
+                await flux.CopyToAsync(contenu);
+            }
+
+            var reponse = await Domaine.ModifierPhotoAsync(new ModifierPhotoRequete(contenu.ToArray()));
+            erreur = MessagesPhoto.PourModification(reponse.Statut);
+
+            if (reponse.Statut == StatutModificationPhoto.Modifiee)
+            {
+                photoActuelle = reponse.PhotoId;
+                Suivi.Signaler(photoActuelle);
+            }
+        }
+        catch (Exception exception)
+        {
+            Journal.LogError(exception, "Enregistrement de la photo de profil impossible.");
+            erreur = MessagesPhoto.EnvoiImpossible;
+        }
+        finally
+        {
+            // Vider la sélection permet de choisir de nouveau le même fichier.
+            if (televersement is not null)
+            {
+                await televersement.ClearAsync();
+            }
+
+            enCours = false;
+        }
+    }
+
+    private async Task RetirerAsync()
+    {
+        if (enCours)
+        {
+            return;
+        }
+
+        enCours = true;
+        erreur = null;
+
+        try
+        {
+            var reponse = await Domaine.RetirerPhotoAsync(new RetirerPhotoRequete());
+            erreur = MessagesPhoto.PourRetrait(reponse.Statut);
+
+            if (erreur is null)
+            {
+                photoActuelle = null;
+                Suivi.Signaler(null);
+            }
+        }
+        catch (Exception exception)
+        {
+            Journal.LogError(exception, "Retrait de la photo de profil impossible.");
+            erreur = MessagesPhoto.RetraitImpossible;
+        }
+        finally
+        {
+            enCours = false;
+        }
+    }
+
+    private void Fermer() => MudDialog.Close();
+}

@@ -5,7 +5,7 @@
 
 <MudContainer MaxWidth="MaxWidth.Medium" Class="my-8 mz-legal">
     <MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">Politique de confidentialité</MudText>
-    <MudText Typo="Typo.body2" Class="mb-6">Dernière mise à jour : 29 novembre 2026</MudText>
+    <MudText Typo="Typo.body2" Class="mb-6">Dernière mise à jour : 30 novembre 2026</MudText>
 
     <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="mb-6">
         MeepleZone est une application en cours de développement, réalisée dans le cadre d'un projet de cours.
@@ -37,6 +37,7 @@
     <ul class="mb-4">
         <li>les connexions à des fournisseurs liées au compte et la date de la dernière connexion;</li>
         <li>le courriel du compte, que la personne peut modifier, et les demandes de vérification de ce courriel;</li>
+        <li>la photo de profil, facultative, que la personne téléverse : seule une version recadrée et réduite est conservée, sans les métadonnées du fichier d'origine, comme la position géographique;</li>
         <li>la collection de jeux de société qu'elle inscrit (jeux, notes, commentaires, nombre de parties jouées) et les jeux qu'elle ajoute au catalogue commun;</li>
         <li>le code d'amitié, les demandes d'amitié (y compris le courriel saisi pour joindre une autre personne) et les amitiés;</li>
         <li>son choix de partage de la collection.</li>
@@ -52,6 +53,21 @@
     </ul>
     <MudText Typo="Typo.body1" Class="mb-4">
         Les renseignements ne sont ni vendus, ni loués, ni utilisés à des fins publicitaires ou de profilage.
+    </MudText>
+
+    @* La marge de défilement évite que le titre se retrouve sous la barre du haut quand un lien y mène. *@
+    <MudText Typo="Typo.h6" HtmlTag="h3" id="nom-et-photo" Style="scroll-margin-top: 5rem;" GutterBottom="true">Qui voit le nom et la photo</MudText>
+    <MudText Typo="Typo.body1" Class="mb-2">Le nom affiché et la photo de profil d'une personne sont visibles :</MudText>
+    <ul class="mb-4">
+        <li>par elle-même et par ses amis;</li>
+        <li>par la personne à qui elle envoie une demande d'amitié, tant que la demande figure dans les demandes reçues;</li>
+        <li>par la personne qui lui envoie une demande avec son code d'amitié, tant que la demande apparaît « en attente », même si elle a été ignorée.</li>
+    </ul>
+    <MudText Typo="Typo.body1" Class="mb-4">
+        Toute personne qui obtient un code d'amitié peut donc voir le nom et la photo de son titulaire; changer de code ne les
+        retire pas des demandes déjà envoyées. Une demande faite avec un courriel ne les montre jamais avant l'acceptation.
+        Lorsqu'une personne perd ce droit, la photo peut rester jusqu'à un jour dans son navigateur, et ce qui a déjà été vu
+        ne peut pas être repris.
     </MudText>
 
     <MudText Typo="Typo.h5" HtmlTag="h2" Class="mt-6" GutterBottom="true">4. Témoins</MudText>
@@ -75,7 +91,8 @@
     <MudText Typo="Typo.h5" HtmlTag="h2" Class="mt-6" GutterBottom="true">6. Conservation</MudText>
     <MudText Typo="Typo.body1" Class="mb-4">
         Les renseignements sont conservés tant que le compte existe. La personne peut supprimer elle-même son compte à partir de son profil.
-        La suppression est immédiate et définitive : le compte, la collection, les demandes d'amitié et les amitiés sont effacés.
+        La photo de profil peut être remplacée ou retirée en tout temps à partir du profil; l'image précédente est alors supprimée.
+        La suppression est immédiate et définitive : le compte, la photo, la collection, les demandes d'amitié et les amitiés sont effacés.
         Les jeux ajoutés au catalogue qui ont été validés ou que d'autres personnes utilisent restent disponibles, sans lien avec la personne.
         Une demande d'amitié faite par une autre personne à un courriel, et qui n'est pas encore rattachée à un compte, appartient à cette personne :
         elle conserve ce courriel jusqu'à son retrait ou à la suppression de son compte.
