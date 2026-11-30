@@ -1,3 +1,4 @@
+using MeepleZone.Domaines.Compte.Contrats.Constantes;
 using MeepleZone.Domaines.Compte.Contrats.Enums;
 
 namespace MeepleZone.Site.Affichage;
@@ -14,6 +15,30 @@ public static class MessagesPhoto
     private const string CompteIntrouvable = "Votre compte est introuvable. Déconnectez-vous, puis reconnectez-vous.";
 
     private const string Conflit = "La photo a été modifiée ailleurs au même moment. Réessayez.";
+
+    /// <summary>
+    /// Contrôle le fichier choisi avant de l'ouvrir : seule l'image ajustée est envoyée au serveur, qui ne voit donc
+    /// jamais le fichier d'origine. Aucun message quand il convient.
+    /// </summary>
+    public static string? PourChoix(long taille, string type)
+    {
+        if (taille > LimitesPhoto.TailleMaximaleOctets)
+        {
+            return FichierTropGros;
+        }
+
+        return type is "image/jpeg" or "image/png" or "image/webp"
+            ? null
+            : PourModification(StatutModificationPhoto.FormatNonPrisEnCharge);
+    }
+
+    /// <summary>Traduit la réponse du module d'ajustement. Aucun message quand l'image est prête.</summary>
+    public static string? PourOuverture(string etat) => etat switch
+    {
+        "prete" => null,
+        "trop-grande" => PourModification(StatutModificationPhoto.ImageTropGrande),
+        _ => PourModification(StatutModificationPhoto.ImageIllisible),
+    };
 
     /// <summary>Aucun message quand la photo a été modifiée.</summary>
     public static string? PourModification(StatutModificationPhoto statut) => statut switch

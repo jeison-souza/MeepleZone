@@ -8,6 +8,50 @@ namespace MeepleZone.Site.Test.Affichage;
 
 public class MessagesPhotoTests
 {
+    [Theory]
+    [InlineData("image/jpeg")]
+    [InlineData("image/png")]
+    [InlineData("image/webp")]
+    public void PourChoix_FormatAcceptePetitFichier_AucunMessage(string type)
+    {
+        // Act / Assert
+        MessagesPhoto.PourChoix(5 * 1024 * 1024, type).Should().BeNull();
+    }
+
+    [Fact]
+    public void PourChoix_PlusDe5Mo_NommeLaLimite()
+    {
+        // Act / Assert
+        MessagesPhoto.PourChoix((5 * 1024 * 1024) + 1, "image/jpeg").Should().Contain("5 Mo");
+    }
+
+    [Theory]
+    [InlineData("image/gif")]
+    [InlineData("image/svg+xml")]
+    [InlineData("")]
+    public void PourChoix_AutreFormat_NommeLesFormatsAcceptes(string type)
+    {
+        // Act / Assert
+        MessagesPhoto.PourChoix(1024, type).Should().Contain("JPEG, PNG ou WebP");
+    }
+
+    [Fact]
+    public void PourOuverture_ImagePrete_AucunMessage()
+    {
+        // Act / Assert
+        MessagesPhoto.PourOuverture("prete").Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("trop-grande", "40 mégapixels")]
+    [InlineData("illisible", "ne peut pas être lue")]
+    [InlineData("inconnu", "ne peut pas être lue")]
+    public void PourOuverture_ImageRefusee_DitPourquoi(string etat, string attendu)
+    {
+        // Act / Assert
+        MessagesPhoto.PourOuverture(etat).Should().Contain(attendu);
+    }
+
     [Fact]
     public void PourModification_PhotoModifiee_AucunMessage()
     {

@@ -11,3 +11,74 @@
     height: 8rem;
     font-size: 2.5rem;
 }
+
+/* Le libellé reste sur une ligne; les boutons passent à la ligne quand la place manque. */
+.mz-choix {
+    display: flex;
+    white-space: nowrap;
+}
+
+/* La liste de fichiers, vide ici, décalerait le bouton par rapport aux autres. */
+.mz-choix ::deep .mud-file-upload-files {
+    display: none;
+}
+
+.mz-ajustement {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+}
+
+.mz-ajustement[hidden] {
+    display: none;
+}
+
+/* Carré de travail; le cercle montre ce qui sera visible dans les avatars. */
+.mz-recadrage {
+    position: relative;
+    width: min(16rem, 100%);
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 4px;
+}
+
+.mz-recadrage canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    outline: none;
+    touch-action: none;
+}
+
+.mz-recadrage canvas:active {
+    cursor: grabbing;
+}
+
+.mz-recadrage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.55);
+    pointer-events: none;
+}
+
+.mz-recadrage:has(canvas:focus-visible) {
+    outline: 2px solid var(--mud-palette-primary);
+    outline-offset: 2px;
+}
+
+.mz-zoom {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: min(16rem, 100%);
+}
+
+.mz-zoom input {
+    flex: 1;
+    accent-color: var(--mud-palette-primary);
+}
