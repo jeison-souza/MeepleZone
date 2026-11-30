@@ -1,4 +1,4 @@
-# ADR 0019 : Bibliothèque de traitement des images
+# ADR 0020 : Bibliothèque de traitement des images
 
 - **Statut :** accepté
 - **Date :** 2026-11-30
@@ -30,7 +30,7 @@ Les versions, les licences et les avis de sécurité ont été consultés le 30 
 - L'image conservée est orientée correctement et ne contient aucune métadonnée du fichier d'origine, en particulier la position géographique.
 - Des tests automatisés doivent démontrer l'orientation et le retrait des métadonnées, et un essai doit confirmer le fonctionnement dans le conteneur Linux. En cas d'échec, la décision est revue, en commençant par l'option B.
 
-Les formats acceptés, les limites de taille, le recadrage, la visibilité de la photo et sa mise en cache ne sont pas couverts par cet ADR et restent à décider.
+Les formats acceptés, les limites de taille, le recadrage, la visibilité de la photo et sa mise en cache sont fixés par l'[ADR 0019](0019-photo-de-profil.md).
 
 ## Conséquences
 
@@ -45,4 +45,3 @@ Les formats acceptés, les limites de taille, le recadrage, la visibilité de la
 - L'orientation, le recadrage et le redimensionnement demandent du code et des tests propres au projet.
 - Une bibliothèque native s'ajoute à l'image Docker, qui grossit.
 - Skia, écrite en C++, décode des fichiers venant de l'extérieur : les mises à jour du paquet doivent être suivies, et la taille des images doit être bornée avant le décodage.
-- La mise en œuvre de la photo de profil demandera d'amender l'[ADR 0012](0012-identite-dans-la-session.md), qui indique que la photo n'est pas conservée.
