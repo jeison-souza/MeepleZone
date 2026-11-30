@@ -15,6 +15,8 @@ on:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    outputs:
+      src: ${{ steps.changes.outputs.src }}
     defaults:
       run:
         working-directory: 'code source/'
@@ -89,6 +91,42 @@ jobs:
           dotnet test "$sln" --no-build --configuration Release --verbosity normal
           echo "::endgroup::"
         done < "$RUNNER_TEMP/solutions.txt"
+
+  # Demandes de tirage seulement : l'image est construite sans être publiée, pour qu'une erreur du Dockerfile
+  # apparaisse avant la fusion, et non au déploiement.
+  verifier-image:
+    needs: build-and-test
+    if: github.event_name == 'pull_request' && needs.build-and-test.outputs.src == 'true'
+    runs-on: ubuntu-latest
+    steps:
+    - name: Récupérer le dépôt (Checkout)
+      uses: actions/checkout@v7
+
+    - name: Configurer Docker Buildx
+      uses: docker/setup-buildx-action@v4
+
+    - name: Construire l'image sans la publier
+      uses: docker/build-push-action@v7
+      with:
+        context: 'code source/MeepleZone'
+        file: 'code source/MeepleZone/Dockerfile'
+        push: false
+        load: true
+        tags: meeplezone:verification
+        cache-from: type=gha
+
+    # La bibliothèque native du traitement des images doit être dans l'image, et tout ce dont elle dépend aussi.
+    - name: Vérifier la bibliothèque native dans l'image
+      run: |
+        docker run --rm --entrypoint sh meeplezone:verification -c '
+          set -e
+          test -f /app/libSkiaSharp.so
+          ldd -r /app/libSkiaSharp.so > /tmp/dependances 2>&1
+          cat /tmp/dependances
+          if grep -E "not found|undefined symbol" /tmp/dependances; then
+            echo "Dépendances manquantes pour libSkiaSharp.so"
+            exit 1
+          fi'
 
   # Livraison continue : après un push sur main ou une étiquette de version (jamais pour un PR) et des tests réussis.
   publier-image:
