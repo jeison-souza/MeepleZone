@@ -32,9 +32,18 @@ public class DomaineCompteTest : BaseTest<DomaineCompte>
 
     private Fake<IGestionnaireRequete<ConfirmerCourrielReponse, ConfirmerCourrielRequete>> _gestionnaireConfirmerCourriel = null!;
 
+    private Fake<IGestionnaireRequete<ModifierPhotoReponse, ModifierPhotoRequete>> _gestionnaireModifierPhoto = null!;
+
+    private Fake<IGestionnaireRequete<PhotoDto?, ObtenirPhotoRequete>> _gestionnaireObtenirPhoto = null!;
+
+    private Fake<IGestionnaireRequete<RetirerPhotoReponse, RetirerPhotoRequete>> _gestionnaireRetirerPhoto = null!;
+
     public override void InitialiserDependence()
     {
         base.InitialiserDependence();
+        _gestionnaireModifierPhoto = CreerFausse<IGestionnaireRequete<ModifierPhotoReponse, ModifierPhotoRequete>>();
+        _gestionnaireObtenirPhoto = CreerFausse<IGestionnaireRequete<PhotoDto?, ObtenirPhotoRequete>>();
+        _gestionnaireRetirerPhoto = CreerFausse<IGestionnaireRequete<RetirerPhotoReponse, RetirerPhotoRequete>>();
         _gestionnaireConfirmerCourriel = CreerFausse<IGestionnaireRequete<ConfirmerCourrielReponse, ConfirmerCourrielRequete>>();
         _gestionnaireDemanderVerification = CreerFausse<IGestionnaireRequete<DemanderVerificationCourrielReponse, DemanderVerificationCourrielRequete>>();
         _gestionnaireEnregistrerCourriel = CreerFausse<IGestionnaireRequete<EnregistrerCourrielReponse, EnregistrerCourrielRequete>>();
@@ -205,6 +214,60 @@ public class DomaineCompteTest : BaseTest<DomaineCompte>
 
         // Assert
         _gestionnaireSupprimerCompte.CallsTo(g => g.TraiterAsync(A<SupprimerCompteRequete>._))
+            .MustHaveHappenedOnceExactly();
+        result.Should().BeSameAs(reponseAttendue);
+    }
+
+    [Fact]
+    public async Task ModifierPhotoAsync_EnToutTemps_DeleguerAuGestionnaireEtRetournerSaReponse()
+    {
+        // Arrange
+        var requete = CreerFixture<ModifierPhotoRequete>();
+        var reponseAttendue = CreerFixture<ModifierPhotoReponse>();
+        _gestionnaireModifierPhoto.CallsTo(g => g.TraiterAsync(requete))
+            .Returns(reponseAttendue);
+
+        // Act
+        var result = await InstanceTest.ModifierPhotoAsync(requete);
+
+        // Assert
+        _gestionnaireModifierPhoto.CallsTo(g => g.TraiterAsync(A<ModifierPhotoRequete>._))
+            .MustHaveHappenedOnceExactly();
+        result.Should().BeSameAs(reponseAttendue);
+    }
+
+    [Fact]
+    public async Task ObtenirPhotoAsync_EnToutTemps_DeleguerAuGestionnaireEtRetournerSaReponse()
+    {
+        // Arrange
+        var requete = CreerFixture<ObtenirPhotoRequete>();
+        var reponseAttendue = CreerFixture<PhotoDto>();
+        _gestionnaireObtenirPhoto.CallsTo(g => g.TraiterAsync(requete))
+            .Returns(reponseAttendue);
+
+        // Act
+        var result = await InstanceTest.ObtenirPhotoAsync(requete);
+
+        // Assert
+        _gestionnaireObtenirPhoto.CallsTo(g => g.TraiterAsync(A<ObtenirPhotoRequete>._))
+            .MustHaveHappenedOnceExactly();
+        result.Should().BeSameAs(reponseAttendue);
+    }
+
+    [Fact]
+    public async Task RetirerPhotoAsync_EnToutTemps_DeleguerAuGestionnaireEtRetournerSaReponse()
+    {
+        // Arrange
+        var requete = CreerFixture<RetirerPhotoRequete>();
+        var reponseAttendue = CreerFixture<RetirerPhotoReponse>();
+        _gestionnaireRetirerPhoto.CallsTo(g => g.TraiterAsync(requete))
+            .Returns(reponseAttendue);
+
+        // Act
+        var result = await InstanceTest.RetirerPhotoAsync(requete);
+
+        // Assert
+        _gestionnaireRetirerPhoto.CallsTo(g => g.TraiterAsync(A<RetirerPhotoRequete>._))
             .MustHaveHappenedOnceExactly();
         result.Should().BeSameAs(reponseAttendue);
     }

@@ -18,11 +18,17 @@ public interface IDomaineCompte
 
     Task<IReadOnlyList<ConnexionDto>> ListerConnexionsAsync(ListerConnexionsRequete requete);
 
+    Task<ModifierPhotoReponse> ModifierPhotoAsync(ModifierPhotoRequete requete);
+
     Task<ModifierVisibiliteReponse> ModifierVisibiliteAsync(ModifierVisibiliteRequete requete);
+
+    Task<PhotoDto?> ObtenirPhotoAsync(ObtenirPhotoRequete requete);
 
     Task<ProfilDto?> ObtenirProfilAsync(ObtenirProfilRequete requete);
 
     Task<RegenererCodeAmitieReponse> RegenererCodeAmitieAsync(RegenererCodeAmitieRequete requete);
+
+    Task<RetirerPhotoReponse> RetirerPhotoAsync(RetirerPhotoRequete requete);
 
     Task<SupprimerCompteReponse> SupprimerCompteAsync(SupprimerCompteRequete requete);
 }

@@ -13,6 +13,8 @@ namespace MeepleZone.Systeme.Donnees.Depots;
 
 public class DepotCompte(IDbContextFactory<MeepleZoneContexte> fabrique) : IDepotCompte
 {
+    private const string CleEtrangereAnnexeCreateur = "fk_annexe_utilisateur_cree_par_id";
+
     private const string CleEtrangerePossessionJeu = "fk_possession_jeu_jeu_id";
 
     private const string IndexIdentiteExterneUnique = "ix_identite_externe_fournisseur_identifiant_compte_externe";
@@ -254,8 +256,10 @@ public class DepotCompte(IDbContextFactory<MeepleZoneContexte> fabrique) : IDepo
             await transaction.CommitAsync();
             return ResultatSuppressionCompte.Supprime;
         }
-        catch (Exception ex) when (EstViolationCleEtrangere(ex, CleEtrangerePossessionJeu))
+        catch (Exception ex) when (EstViolationCleEtrangere(ex, CleEtrangerePossessionJeu)
+            || EstViolationCleEtrangere(ex, CleEtrangereAnnexeCreateur))
         {
+            // Un jeu a été ajouté à une collection, ou une photo téléversée, pendant la suppression.
             return ResultatSuppressionCompte.Conflit;
         }
     }
@@ -264,7 +268,10 @@ public class DepotCompte(IDbContextFactory<MeepleZoneContexte> fabrique) : IDepo
     {
         var violation = ex as PostgresException ?? ex.InnerException as PostgresException;
 
-        return violation is { SqlState: PostgresErrorCodes.ForeignKeyViolation } && violation.ConstraintName == contrainte;
+        // Une suppression bloquée par ON DELETE RESTRICT donne « restrict_violation » (23001) depuis PostgreSQL 18, et
+        // « foreign_key_violation » (23503) auparavant.
+        return violation is { SqlState: PostgresErrorCodes.ForeignKeyViolation or PostgresErrorCodes.RestrictViolation }
+            && violation.ConstraintName == contrainte;
     }
 
     public async Task<IdentiteExterne?> TrouverIdentiteAsync(string fournisseur, string identifiant)
