@@ -6,5 +6,6 @@ public sealed record AmiDto(
     Guid UtilisateurId,
     string NomAffichage,
     DateTimeOffset AmisDepuis,
-    bool CollectionVisible
+    bool CollectionVisible,
+    Guid? PhotoId
 );

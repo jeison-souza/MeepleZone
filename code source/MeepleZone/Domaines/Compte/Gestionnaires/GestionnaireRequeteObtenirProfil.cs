@@ -28,6 +28,7 @@ public class GestionnaireRequeteObtenirProfil(IDepotCompte depotCompte, IUtilisa
             utilisateur.Courriel,
             utilisateur.CodeAmitie,
             utilisateur.VisibiliteCollection.VersVisibiliteCollection(),
-            utilisateur.CourrielVerifieLe != null);
+            utilisateur.CourrielVerifieLe != null,
+            utilisateur.PhotoId);
     }
 }

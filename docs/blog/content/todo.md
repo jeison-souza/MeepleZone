@@ -35,6 +35,7 @@ hidden: false
 
 ### Jalon 4 : Livraison finale (07/12)
 - [x] Volet social (MVP) : amis, partage de collections (#26, #27, #36)
+- [x] Corriger le bogue #159 : la page d'adieu réapparaît après une nouvelle connexion (refuser `/compte-supprime` comme adresse de retour)
 - [x] Déploiement continu à chaque push sur `main` : image publiée, redéploiement et vérification de la version en ligne
 - [x] Appliquer les migrations au démarrage de l'application
 - [x] Vérification du courriel par un lien, avec envoi réel par un service transactionnel (ADR 0016 à 0018)

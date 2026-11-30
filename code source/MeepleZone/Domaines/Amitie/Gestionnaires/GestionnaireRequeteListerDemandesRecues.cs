@@ -23,6 +23,6 @@ public class GestionnaireRequeteListerDemandesRecues(IDepotAmitie depotAmitie, I
         var saut = Pagination.CalculerSaut(requete.Page, requete.TaillePage);
         var page = await _depotAmitie.ListerDemandesRecuesAsync(_utilisateurCourant.Id, saut, requete.TaillePage);
 
-        return new ListerDemandesRecuesReponse([.. page.Items.Select(d => new DemandeRecueDto(d.Id, d.NomDemandeur, d.CreeLe))], page.Total);
+        return new ListerDemandesRecuesReponse([.. page.Items.Select(d => new DemandeRecueDto(d.Id, d.NomDemandeur, d.CreeLe, PhotoId: null))], page.Total);
     }
 }

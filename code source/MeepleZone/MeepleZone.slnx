@@ -28,6 +28,9 @@
         <Project Path="Systeme/Entites.Test/MeepleZone.Systeme.Entites.Test.csproj" />
         <Project Path="Systeme/Entites/MeepleZone.Systeme.Entites.csproj" />
     </Folder>
+    <Folder Name="/Systeme/Images/">
+        <Project Path="Systeme/Images.Contrats/MeepleZone.Systeme.Images.Contrats.csproj" />
+    </Folder>
     <Folder Name="/Systeme/Noyau/">
         <Project Path="Systeme/Noyau.Test/MeepleZone.Systeme.Noyau.Test.csproj" />
         <Project Path="Systeme/Noyau/MeepleZone.Systeme.Noyau.csproj" />
