@@ -1,16 +1,21 @@
 @using MeepleZone.Site.Affichage
-@* Avatar du compte : initiales sur fond coloré d'après l'Id; icône générique quand le nom n'a aucune lettre exploitable.
-   Rien n'est enregistré : c'est de l'affichage (voir « Photo de profil » dans la conception de la connexion). *@
-@if (Initiales is { } initiales)
-{
-    <MudAvatar Size="Size" Class="@Class" Style="@Style">@initiales</MudAvatar>
-}
-else
-{
-    <MudAvatar Size="Size" Color="Color.Primary" Class="@Class">
+@* Avatar du compte : la photo quand il y en a une, sinon les initiales sur fond coloré d'après l'Id, ou une icône
+   générique quand le nom n'a aucune lettre exploitable. La photo est posée par-dessus : si elle ne peut pas être
+   chargée, ce qui se trouve dessous reste visible. *@
+<MudAvatar Size="Size" Color="@(Initiales is null ? Color.Primary : Color.Default)" Class="@Class" Style="@Style">
+    @if (Initiales is { } initiales)
+    {
+        @initiales
+    }
+    else
+    {
         <MudIcon Icon="@Icons.Material.Filled.Person" />
-    </MudAvatar>
-}
+    }
+    @if (PhotoId is { } photoId)
+    {
+        <span class="mz-avatar-photo" style="@($"background-image: url('/photos/{photoId:D}')")" aria-hidden="true"></span>
+    }
+</MudAvatar>
 
 @code {
     // Teintes foncées : le texte blanc des initiales garde un bon contraste sur chacune.
@@ -32,9 +37,15 @@ else
     [Parameter]
     public string? Class { get; set; }
 
+    [Parameter]
+    public Guid? PhotoId { get; set; }
+
     private string? Initiales => InitialesAvatar.Calculer(Nom);
 
-    private string Style => $"background-color: {Couleur}; color: #FFFFFF; font-weight: 600;";
+    // La position et le débordement servent à la photo, découpée en rond par l'avatar.
+    private string Style => Initiales is null
+        ? "position: relative; overflow: hidden;"
+        : $"position: relative; overflow: hidden; background-color: {Couleur}; color: #FFFFFF; font-weight: 600;";
 
     private string Couleur => Palette[Id is { } id ? CouleurAvatar.Index(id, Palette.Length) : 0];
 }
