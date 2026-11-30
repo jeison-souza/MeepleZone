@@ -2,7 +2,7 @@ using FakeItEasy;
 using FluentAssertions;
 using MeepleZone.Site.Courriels;
 using MeepleZone.Site.Extensions;
-using MeepleZone.Systeme.Interfaces;
+using MeepleZone.Systeme.Courriel.Contrats;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

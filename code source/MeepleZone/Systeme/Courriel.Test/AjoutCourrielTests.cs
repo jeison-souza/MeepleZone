@@ -1,6 +1,7 @@
 using FluentAssertions;
+using MeepleZone.Systeme.Courriel.Contrats;
+using MeepleZone.Systeme.Courriel.Contrats.Modeles;
 using MeepleZone.Systeme.Courriel.Extensions;
-using MeepleZone.Systeme.Interfaces;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;

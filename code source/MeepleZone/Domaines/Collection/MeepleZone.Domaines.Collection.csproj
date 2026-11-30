@@ -3,6 +3,7 @@
         <ProjectReference Include="..\..\Systeme\Depots\MeepleZone.Systeme.Depots.csproj" />
         <ProjectReference Include="..\..\Systeme\Entites\MeepleZone.Systeme.Entites.csproj" />
         <ProjectReference Include="..\..\Systeme\Interfaces\MeepleZone.Systeme.Interfaces.csproj" />
+        <ProjectReference Include="..\..\Systeme\Noyau\MeepleZone.Systeme.Noyau.csproj" />
         <ProjectReference Include="..\Collection.Contrats\MeepleZone.Domaines.Collection.Contrats.csproj" />
     </ItemGroup>
 

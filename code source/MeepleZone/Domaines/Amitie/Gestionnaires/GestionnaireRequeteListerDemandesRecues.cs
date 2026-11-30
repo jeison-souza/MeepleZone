@@ -2,6 +2,7 @@ using MeepleZone.Domaines.Amitie.Contrats.Modeles;
 using MeepleZone.Systeme.Depots;
 using MeepleZone.Systeme.Interfaces;
 using MeepleZone.Systeme.Interfaces.Gestionnaires;
+using MeepleZone.Systeme.Noyau;
 using System;
 using System.Linq;
 using System.Threading.Tasks;

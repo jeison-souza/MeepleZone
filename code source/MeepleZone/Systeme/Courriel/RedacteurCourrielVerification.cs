@@ -1,4 +1,5 @@
-using MeepleZone.Systeme.Interfaces;
+using MeepleZone.Systeme.Courriel.Contrats;
+using MeepleZone.Systeme.Courriel.Contrats.Modeles;
 using System;
 using System.Collections.Generic;
 using System.IO;

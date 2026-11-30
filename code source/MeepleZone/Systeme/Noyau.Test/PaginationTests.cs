@@ -1,9 +1,8 @@
 using FluentAssertions;
-using MeepleZone.Systeme.Interfaces;
 using System;
 using Xunit;
 
-namespace MeepleZone.Domaines.Collection.Test;
+namespace MeepleZone.Systeme.Noyau.Test;
 
 public class PaginationTests
 {

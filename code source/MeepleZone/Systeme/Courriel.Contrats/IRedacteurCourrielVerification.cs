@@ -1,6 +1,7 @@
+using MeepleZone.Systeme.Courriel.Contrats.Modeles;
 using System;
 
-namespace MeepleZone.Systeme.Interfaces;
+namespace MeepleZone.Systeme.Courriel.Contrats;
 
 public interface IRedacteurCourrielVerification
 {
