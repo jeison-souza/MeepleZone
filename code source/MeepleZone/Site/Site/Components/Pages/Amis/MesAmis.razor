@@ -49,7 +49,7 @@
                     @foreach (var ami in amis.Items)
                     {
                         <div class="mz-amis-ligne" @key="ami.UtilisateurId">
-                            <AvatarUtilisateur Nom="@ami.NomAffichage" Id="@ami.UtilisateurId" />
+                            <AvatarUtilisateur Nom="@ami.NomAffichage" Id="@ami.UtilisateurId" PhotoId="@ami.PhotoId" />
                             <div class="mz-amis-texte">
                                 <MudText Typo="Typo.body1">@ami.NomAffichage</MudText>
                                 <MudText Typo="Typo.caption">Amitié depuis le @Date(ami.AmisDepuis)</MudText>
@@ -84,7 +84,7 @@
                     @foreach (var demande in recues.Items)
                     {
                         <div class="mz-amis-ligne" @key="demande.Id">
-                            <AvatarUtilisateur Nom="@demande.NomDemandeur" Id="@demande.Id" />
+                            <AvatarUtilisateur Nom="@demande.NomDemandeur" Id="@demande.Id" PhotoId="@demande.PhotoId" />
                             <div class="mz-amis-texte">
                                 <MudText Typo="Typo.body1">@demande.NomDemandeur</MudText>
                                 <MudText Typo="Typo.caption">Demande reçue le @Date(demande.CreeLe)</MudText>
@@ -123,8 +123,17 @@
                         var refusee = demande.Statut == StatutDemandeEnvoyee.Rejetee;
 
                         <div class="mz-amis-ligne" @key="demande.Id">
+                            @* Le nom n'est fourni que pour une demande par code encore « en attente » (ADR 0019). *@
+                            @if (demande.NomDestinataire is { } nom)
+                            {
+                                <AvatarUtilisateur Nom="@nom" Id="@demande.Id" PhotoId="@demande.PhotoId" />
+                            }
                             <div class="mz-amis-texte">
-                                <MudText Typo="Typo.body1">@Saisie(demande)</MudText>
+                                <MudText Typo="Typo.body1">@(demande.NomDestinataire ?? Saisie(demande))</MudText>
+                                @if (demande.NomDestinataire is not null)
+                                {
+                                    <MudText Typo="Typo.caption">@Saisie(demande)</MudText>
+                                }
                                 <MudText Typo="Typo.caption">Demande envoyée le @Date(demande.CreeLe)</MudText>
                             </div>
                             <MudChip T="string" Size="Size.Small" Color="@(refusee ? Color.Error : Color.Default)">
