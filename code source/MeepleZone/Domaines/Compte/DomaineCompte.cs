@@ -1,4 +1,5 @@
-﻿using MeepleZone.Domaines.Compte.Contrats.Modeles;
+﻿using MeepleZone.Domaines.Compte.Contrats.Enums;
+using MeepleZone.Domaines.Compte.Contrats.Modeles;
 using MeepleZone.Systeme.Interfaces.Gestionnaires;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -18,7 +19,8 @@ public class DomaineCompte(
     IGestionnaireRequete<ProfilDto?, ObtenirProfilRequete> gestionnaireObtenirProfil,
     IGestionnaireRequete<RegenererCodeAmitieReponse, RegenererCodeAmitieRequete> gestionnaireRegenererCodeAmitie,
     IGestionnaireRequete<RetirerPhotoReponse, RetirerPhotoRequete> gestionnaireRetirerPhoto,
-    IGestionnaireRequete<SupprimerCompteReponse, SupprimerCompteRequete> gestionnaireSupprimerCompte)
+    IGestionnaireRequete<SupprimerCompteReponse, SupprimerCompteRequete> gestionnaireSupprimerCompte,
+    IGestionnaireRequete<StatutVerificationConnexion, VerifierConnexionRequete> gestionnaireVerifierConnexion)
     : IDomaineCompte
 {
     private readonly IGestionnaireRequete<ConfirmerCourrielReponse, ConfirmerCourrielRequete> _gestionnaireConfirmerCourriel = gestionnaireConfirmerCourriel;
@@ -46,6 +48,8 @@ public class DomaineCompte(
     private readonly IGestionnaireRequete<PhotoDto?, ObtenirPhotoRequete> _gestionnaireObtenirPhoto = gestionnaireObtenirPhoto;
 
     private readonly IGestionnaireRequete<RetirerPhotoReponse, RetirerPhotoRequete> _gestionnaireRetirerPhoto = gestionnaireRetirerPhoto;
+
+    private readonly IGestionnaireRequete<StatutVerificationConnexion, VerifierConnexionRequete> _gestionnaireVerifierConnexion = gestionnaireVerifierConnexion;
 
     public Task<ModifierPhotoReponse> ModifierPhotoAsync(ModifierPhotoRequete requete)
     {
@@ -110,5 +114,10 @@ public class DomaineCompte(
     public Task<SupprimerCompteReponse> SupprimerCompteAsync(SupprimerCompteRequete requete)
     {
         return _gestionnaireSupprimerCompte.TraiterAsync(requete);
+    }
+
+    public Task<StatutVerificationConnexion> VerifierConnexionAsync(VerifierConnexionRequete requete)
+    {
+        return _gestionnaireVerifierConnexion.TraiterAsync(requete);
     }
 }

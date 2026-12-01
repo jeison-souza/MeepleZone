@@ -17,13 +17,15 @@ public class IdentiteExterneExtensionsTest : BaseTest<IdentiteExterne>
         var fournisseur = CreerFixture<string>();
         var courriel = CreerFixture<string>();
         var creeLe = new DateTimeOffset(2026, 11, 16, 12, 0, 0, TimeSpan.Zero);
+        var id = CreerFixture<Guid>();
+        InstanceTest.Id = id;
         InstanceTest.Fournisseur = fournisseur;
         InstanceTest.Courriel = courriel;
         // CreeLe et ModifieLe ont un set privé : posés par réflexion avec des valeurs distinctes pour détecter une confusion de colonne.
         FixerDate(InstanceTest, nameof(IdentiteExterne.CreeLe), creeLe);
         FixerDate(InstanceTest, nameof(IdentiteExterne.ModifieLe), creeLe.AddDays(1));
         InstanceTest.DerniereConnexionLe = creeLe.AddDays(2);
-        var attendu = new ConnexionDto(fournisseur, courriel, creeLe);
+        var attendu = new ConnexionDto(id, fournisseur, courriel, creeLe);
 
         // Act
         var result = InstanceTest.VersDto();
