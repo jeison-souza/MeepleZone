@@ -51,7 +51,7 @@ public class GestionnaireRequeteGererConnexion(IDepotCompte depotCompte, IGenera
         switch (resultat)
         {
             case ResultatEnregistrementCompte.Enregistre:
-                return new GererConnexionReponse(StatutConnexion.Connecte, compte.Utilisateur.VersDto());
+                return new GererConnexionReponse(StatutConnexion.Connecte, compte.Utilisateur.VersDto(), CompteCree: true);
 
             case ResultatEnregistrementCompte.IdentiteDejaExistante:
                 // Une autre connexion a créé la même identité entre-temps : reprendre le chemin du compte connu.
