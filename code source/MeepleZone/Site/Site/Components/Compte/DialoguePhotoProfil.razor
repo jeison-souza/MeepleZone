@@ -123,9 +123,43 @@
     [Parameter]
     public Guid? PhotoId { get; set; }
 
+    /// <summary>Image à ajuster dès l'ouverture, reçue d'un fournisseur de connexion.</summary>
+    [Parameter]
+    public byte[]? PhotoInitiale { get; set; }
+
     protected override void OnInitialized()
     {
         photoActuelle = PhotoId;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || PhotoInitiale is null)
+        {
+            return;
+        }
+
+        enCours = true;
+        StateHasChanged();
+
+        try
+        {
+            using var flux = new DotNetStreamReference(new MemoryStream(PhotoInitiale));
+            var outil = await PreparerRecadrageAsync();
+            var etat = await outil.InvokeAsync<string>("ouvrirContenu", flux);
+            erreur = MessagesPhoto.PourOuverture(etat);
+            ajustement = erreur is null;
+        }
+        catch (Exception exception)
+        {
+            Journal.LogError(exception, "Ouverture de la photo du fournisseur impossible.");
+            erreur = MessagesPhoto.EnvoiImpossible;
+        }
+        finally
+        {
+            enCours = false;
+            StateHasChanged();
+        }
     }
 
     private async Task ChoisirAsync(IBrowserFile? fichier)
@@ -148,13 +182,8 @@
                 return;
             }
 
-            if (recadrage is null)
-            {
-                module = await Navigateur.InvokeAsync<IJSObjectReference>("import", CheminModule);
-                recadrage = await module.InvokeAsync<IJSObjectReference>("creer", zoneChoix, canevas, curseur);
-            }
-
-            var etat = await recadrage.InvokeAsync<string>("ouvrir");
+            var outil = await PreparerRecadrageAsync();
+            var etat = await outil.InvokeAsync<string>("ouvrir");
             erreur = MessagesPhoto.PourOuverture(etat);
             ajustement = erreur is null;
         }
@@ -174,6 +203,18 @@
 
             enCours = false;
         }
+    }
+
+    // Le module n'est chargé qu'au premier besoin.
+    private async Task<IJSObjectReference> PreparerRecadrageAsync()
+    {
+        if (recadrage is null)
+        {
+            module = await Navigateur.InvokeAsync<IJSObjectReference>("import", CheminModule);
+            recadrage = await module.InvokeAsync<IJSObjectReference>("creer", zoneChoix, canevas, curseur);
+        }
+
+        return recadrage;
     }
 
     private async Task EnregistrerAsync()

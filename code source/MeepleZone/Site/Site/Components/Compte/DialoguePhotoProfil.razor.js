@@ -116,39 +116,45 @@ export function creer(zoneChoix, canevas, curseur) {
         glissement = null;
     }
 
-    return {
-        // Lit le fichier choisi et répond « prete », « illisible » ou « trop-grande ».
-        async ouvrir() {
-            fermer();
+    // Charge l'image à ajuster et répond « prete », « illisible » ou « trop-grande ».
+    async function charger(source) {
+        fermer();
 
+        let lue;
+
+        try {
+            // L'orientation inscrite dans le fichier par l'appareil photo est appliquée par le navigateur.
+            lue = await createImageBitmap(source);
+        } catch {
+            return "illisible";
+        }
+
+        if (lue.width * lue.height > PIXELS_MAXIMUM) {
+            lue.close();
+            return "trop-grande";
+        }
+
+        image = lue;
+        x = image.width / 2;
+        y = image.height / 2;
+        curseur.max = borner(Math.min(image.width, image.height) / COTE_MINIMAL, 1, ZOOM_MAXIMUM);
+        curseur.disabled = Number(curseur.max) === 1;
+        agrandir(1);
+
+        return "prete";
+    }
+
+    return {
+        // Fichier choisi dans la fenêtre.
+        async ouvrir() {
             const champ = [...zoneChoix.querySelectorAll("input[type=file]")].findLast(c => c.files.length > 0);
 
-            if (!champ) {
-                return "illisible";
-            }
+            return champ ? charger(champ.files[0]) : "illisible";
+        },
 
-            let lue;
-
-            try {
-                // L'orientation inscrite dans le fichier par l'appareil photo est appliquée par le navigateur.
-                lue = await createImageBitmap(champ.files[0]);
-            } catch {
-                return "illisible";
-            }
-
-            if (lue.width * lue.height > PIXELS_MAXIMUM) {
-                lue.close();
-                return "trop-grande";
-            }
-
-            image = lue;
-            x = image.width / 2;
-            y = image.height / 2;
-            curseur.max = borner(Math.min(image.width, image.height) / COTE_MINIMAL, 1, ZOOM_MAXIMUM);
-            curseur.disabled = Number(curseur.max) === 1;
-            agrandir(1);
-
-            return "prete";
+        // Image envoyée par le serveur, par exemple la photo d'un fournisseur.
+        async ouvrirContenu(flux) {
+            return charger(new Blob([await flux.arrayBuffer()]));
         },
 
         // Le carré affiché, tel qu'il sera envoyé.

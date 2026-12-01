@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using MeepleZone.Site.Authentification.Liaison;
+using MeepleZone.Site.Authentification.PhotoConnexion;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -46,6 +47,14 @@ public static class GestionEchecConnexion
             return Task.CompletedTask;
         }
 
+        // Même chose pour la photo demandée depuis le profil.
+        if (GestionPhotoConnexion.LireConnexion(context.Properties) is not null)
+        {
+            context.Response.Redirect(annulee ? GestionPhotoConnexion.PageRetour : GestionPhotoConnexion.UrlRetour(ResultatPhotoConnexion.Echec, context.Scheme.Name));
+            context.HandleResponse();
+            return Task.CompletedTask;
+        }
+
         // Le motif ne contient aucune donnée du fournisseur ni de la personne.
         context.Response.Redirect(annulee ? "/connexion-requise?motif=annulee" : "/connexion-requise?motif=erreur");
 
@@ -83,9 +92,9 @@ public static class GestionEchecConnexion
     /// </summary>
     public static Task TraiterRefus(AccessDeniedContext context)
     {
-        var urlRetour = GestionLiaisonCompte.EstLiaison(context.Properties)
-            ? GestionLiaisonCompte.PageRetour
-            : "/connexion-requise?motif=annulee";
+        var depuisLeProfil = GestionLiaisonCompte.EstLiaison(context.Properties)
+            || GestionPhotoConnexion.LireConnexion(context.Properties) is not null;
+        var urlRetour = depuisLeProfil ? GestionLiaisonCompte.PageRetour : "/connexion-requise?motif=annulee";
 
         context.Response.Redirect(urlRetour);
         context.HandleResponse();

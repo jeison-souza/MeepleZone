@@ -1,6 +1,7 @@
 @using MeepleZone.Domaines.Compte
 @using MeepleZone.Domaines.Compte.Contrats.Modeles
 @using MeepleZone.Site.Authentification.Liaison
+@using MeepleZone.Site.Authentification.PhotoConnexion
 @using Microsoft.Extensions.Logging
 @inject IDomaineCompte Domaine
 @inject IDialogService DialogService
@@ -18,6 +19,13 @@
         </MudAlert>
     }
 
+    @if (ResultatPhoto is { } photo && photo.Message(LibelleFournisseurRetour) is { } messagePhoto)
+    {
+        <MudAlert Severity="@(photo == ResultatPhotoConnexion.Aucune ? Severity.Info : Severity.Error)" Variant="Variant.Outlined" Class="mt-3">
+            @messagePhoto
+        </MudAlert>
+    }
+
     @if (erreur is not null)
     {
         <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mt-3">@erreur</MudAlert>
@@ -28,7 +36,7 @@
     }
     else
     {
-        @* Simples lignes d'information : rien à cliquer. *@
+        @* Le bouton de chaque ligne va chercher la photo chez le fournisseur, puis ouvre son recadrage. *@
         <div class="mz-fournisseur-liste">
             @foreach (var lie in lies)
             {
@@ -38,6 +46,11 @@
                         <MudText Typo="Typo.body1">@(lie.Courriel ?? lie.Fournisseur)</MudText>
                         <MudText Typo="Typo.caption">@lie.Fournisseur · associé le @lie.CreeLe.ToLocalTime().ToString("d MMMM yyyy", Culture)</MudText>
                     </div>
+                    <MudTooltip Text="Utiliser la photo de ce fournisseur">
+                        <MudIconButton Icon="@Icons.Material.Filled.PhotoCamera" Color="Color.Primary"
+                                       aria-label="@($"Utiliser la photo de ce fournisseur : {lie.Courriel ?? lie.Fournisseur}")"
+                                       OnClick="() => UtiliserPhoto(lie)" />
+                    </MudTooltip>
                 </div>
             }
         </div>
@@ -64,7 +77,22 @@
     [Parameter, SupplyParameterFromQuery(Name = "fournisseur")]
     public string? NomFournisseurRetour { get; set; }
 
+    /// <summary>Issue d'une demande de photo à un fournisseur (« ?photo=aucune »).</summary>
+    [Parameter, SupplyParameterFromQuery(Name = ResultatPhotoConnexionExtensions.Parametre)]
+    public string? ValeurResultatPhoto { get; set; }
+
     private ResultatLiaison? Resultat => ResultatLiaisonExtensions.Lire(ValeurResultat);
+
+    private ResultatPhotoConnexion? ResultatPhoto => ResultatPhotoConnexionExtensions.Lire(ValeurResultatPhoto);
+
+    private void UtiliserPhoto(ConnexionDto connexion)
+    {
+        if (FournisseursConnexion.Trouver(connexion.Fournisseur) is { } fournisseur)
+        {
+            // Navigation complète : le défi OAuth quitte le site.
+            Navigation.NavigateTo(GestionPhotoConnexion.Adresse(fournisseur.Nom, connexion.Id), forceLoad: true);
+        }
+    }
 
     private string LibelleFournisseurRetour => FournisseursConnexion.Trouver(NomFournisseurRetour)?.Libelle ?? "externe";
 

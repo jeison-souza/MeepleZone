@@ -1,12 +1,15 @@
 using FluentAssertions;
 using MeepleZone.Site.Authentification.Extensions;
+using MeepleZone.Site.Authentification.PhotoConnexion;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Authentication.MicrosoftAccount;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Primitives;
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Xunit;
 
@@ -19,7 +22,43 @@ public class OAuthOptionsExtensionsTests
     [InlineData(MicrosoftAccountDefaults.AuthenticationScheme)]
     public async Task ProposerChoixDuCompte_Defi_DemandeAuFournisseurDeChoisirLeCompte(string schema)
     {
-        // Arrange : les vrais gestionnaires construisent l'adresse, sans aucun appel au fournisseur.
+        // Act
+        var parametres = await Defier(schema, null);
+
+        // Assert
+        parametres["prompt"].Should().Equal("select_account");
+        parametres.Should().NotContainKey("login_hint");
+    }
+
+    [Theory]
+    [InlineData(GoogleDefaults.AuthenticationScheme)]
+    [InlineData(MicrosoftAccountDefaults.AuthenticationScheme)]
+    public async Task PhotoDUneConnexion_Defi_DesigneLeCompteSansImposerDeChoix(string schema)
+    {
+        // Act
+        var parametres = await Defier(schema, GestionPhotoConnexion.CreerProprietes(Guid.NewGuid(), "personne@exemple.ca"));
+
+        // Assert
+        parametres.Should().NotContainKey("prompt");
+        parametres["login_hint"].Should().Equal("personne@exemple.ca");
+    }
+
+    [Theory]
+    [InlineData(GoogleDefaults.AuthenticationScheme)]
+    [InlineData(MicrosoftAccountDefaults.AuthenticationScheme)]
+    public async Task PhotoDUneConnexionSansCourriel_Defi_NAjouteRien(string schema)
+    {
+        // Act
+        var parametres = await Defier(schema, GestionPhotoConnexion.CreerProprietes(Guid.NewGuid()));
+
+        // Assert
+        parametres.Should().NotContainKey("prompt");
+        parametres.Should().NotContainKey("login_hint");
+    }
+
+    // Les vrais gestionnaires construisent l'adresse, sans aucun appel au fournisseur.
+    private static async Task<Dictionary<string, StringValues>> Defier(string schema, AuthenticationProperties? proprietes)
+    {
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddDataProtection();
@@ -43,11 +82,10 @@ public class OAuthOptionsExtensionsTests
         contexte.Request.Scheme = "https";
         contexte.Request.Host = new HostString("localhost");
 
-        // Act
-        await contexte.ChallengeAsync(schema);
+        await contexte.ChallengeAsync(schema, proprietes);
 
-        // Assert
         var adresse = new Uri(contexte.Response.Headers.Location.ToString());
-        QueryHelpers.ParseQuery(adresse.Query)["prompt"].Should().Equal("select_account");
+
+        return QueryHelpers.ParseQuery(adresse.Query);
     }
 }
