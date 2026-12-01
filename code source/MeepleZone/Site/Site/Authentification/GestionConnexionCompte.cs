@@ -1,6 +1,7 @@
 ﻿using MeepleZone.Domaines.Compte;
 using MeepleZone.Domaines.Compte.Contrats.Enums;
 using MeepleZone.Site.Authentification.Liaison;
+using MeepleZone.Site.Authentification.PhotoConnexion;
 using MeepleZone.Site.Photos;
 using Microsoft.AspNetCore.Authentication.OAuth;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,7 +24,8 @@ public static class GestionConnexionCompte
     public static async Task Traiter(OAuthCreatingTicketContext context)
     {
         // Liaison à un compte déjà connecté : tout se fait au retour (GestionLiaisonCompte), sans créer ni trouver d'utilisateur.
-        if (GestionLiaisonCompte.EstLiaison(context.Properties))
+        // Même chose pour la photo demandée depuis le profil (GestionPhotoConnexion).
+        if (GestionLiaisonCompte.EstLiaison(context.Properties) || GestionPhotoConnexion.LireConnexion(context.Properties) is not null)
         {
             // Le jeton n'existe que pendant ce crochet : la reprise de la photo se prépare ici.
             ReprisePhotoFournisseur.Preparer(context);

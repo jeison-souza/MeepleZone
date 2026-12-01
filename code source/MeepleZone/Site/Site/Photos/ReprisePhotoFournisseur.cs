@@ -36,11 +36,19 @@ public static class ReprisePhotoFournisseur
     }
 
     /// <summary>
+    /// Télécharge la photo préparée; <c>null</c> s'il n'y en a pas. Les erreurs remontent à l'appelant.
+    /// </summary>
+    public static Task<byte[]?> TelechargerPrepareeAsync(HttpContext http)
+    {
+        return Preparee(http) is { } telecharger ? telecharger() : Task.FromResult<byte[]?>(null);
+    }
+
+    /// <summary>
     /// Reprend la photo préparée, seulement si le compte courant (<c>HttpContext.User</c>) n'en a aucune.
     /// </summary>
     public static async Task ReprendreSiAucuneAsync(HttpContext http)
     {
-        if (!http.Items.TryGetValue(CleTelechargement, out var valeur) || valeur is not Func<Task<byte[]?>> telecharger)
+        if (Preparee(http) is not { } telecharger)
         {
             return;
         }
@@ -66,6 +74,11 @@ public static class ReprisePhotoFournisseur
         {
             Journal(http).LogWarning(exception, "Reprise de la photo du fournisseur impossible.");
         }
+    }
+
+    private static Func<Task<byte[]?>>? Preparee(HttpContext http)
+    {
+        return http.Items.TryGetValue(CleTelechargement, out var valeur) ? valeur as Func<Task<byte[]?>> : null;
     }
 
     private static ILogger Journal(HttpContext http)

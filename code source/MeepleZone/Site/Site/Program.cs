@@ -5,6 +5,7 @@ using MeepleZone.Domaines.Compte.Extensions;
 using MeepleZone.Site.Authentification;
 using MeepleZone.Site.Authentification.Extensions;
 using MeepleZone.Site.Authentification.Liaison;
+using MeepleZone.Site.Authentification.PhotoConnexion;
 using MeepleZone.Site.Authentification.Suppression;
 using MeepleZone.Site.BaseDonnees;
 using MeepleZone.Site.Components;
@@ -64,7 +65,7 @@ builder.Services
         options.Events.OnRemoteFailure = GestionEchecConnexion.Traiter;
         options.Events.OnAccessDenied = GestionEchecConnexion.TraiterRefus;
         options.Events.OnCreatingTicket = GestionConnexionCompte.Traiter;
-        options.Events.OnTicketReceived = GestionLiaisonCompte.Traiter;
+        options.Events.OnTicketReceived = GestionRetourFournisseur.Traiter;
     })
     .AddMicrosoftAccount(options =>
     {
@@ -74,7 +75,7 @@ builder.Services
         options.Events.OnRemoteFailure = GestionEchecConnexion.Traiter;
         options.Events.OnAccessDenied = GestionEchecConnexion.TraiterRefus;
         options.Events.OnCreatingTicket = GestionConnexionCompte.Traiter;
-        options.Events.OnTicketReceived = GestionLiaisonCompte.Traiter;
+        options.Events.OnTicketReceived = GestionRetourFournisseur.Traiter;
     });
 
 builder.Services.AddOptions<GoogleOptions>(GoogleDefaults.AuthenticationScheme)
@@ -92,6 +93,10 @@ builder.Services.AddScoped<IUtilisateurCourant, UtilisateurCourant>();
 
 // Un par circuit : le profil prévient le menu quand la photo change.
 builder.Services.AddScoped<SuiviPhotoProfil>();
+
+// Photo reçue d'un fournisseur, en attente de son recadrage dans le profil.
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<PhotosEnAttente>();
 
 // IUtilisateurCourant lit l'utilisateur de la requête quand il n'y a pas de circuit Blazor (retour du fournisseur OAuth).
 builder.Services.AddHttpContextAccessor();
@@ -170,6 +175,11 @@ app.MapGet("/liaison/{fournisseur}", (string fournisseur) =>
         FournisseursConnexion.Trouver(fournisseur) is { } connu
             ? Results.Challenge(GestionLiaisonCompte.CreerProprietes(), [connu.Nom])
             : Results.NotFound())
+    .RequireAuthorization();
+
+// Photo d'une connexion liée, demandée depuis le profil : seul le retour vérifie que la connexion est celle de la session.
+app.MapGet(GestionPhotoConnexion.Route, (string fournisseur, Guid connexionId, IDomaineCompte domaine) =>
+        GestionPhotoConnexion.Demander(fournisseur, connexionId, domaine))
     .RequireAuthorization();
 
 // Suppression du compte : le paramètre de formulaire fait valider le jeton antiforgery; le code d'amitié tapé est revérifié ici.

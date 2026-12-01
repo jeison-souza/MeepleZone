@@ -6,6 +6,7 @@
 @inject IDomaineCompte Domaine
 @inject IDialogService DialogService
 @inject SuiviPhotoProfil Suivi
+@inject PhotosEnAttente EnAttente
 @inject ILogger<EntetePhotoProfil> Journal
 
 @* En-tête du profil : l'avatar est le bouton qui ouvre la fenêtre de la photo. *@
@@ -26,6 +27,7 @@
 @code {
     private Guid? photoId;
     private bool charge;
+    private bool attenteVerifiee;
 
     [Parameter]
     public string? Nom { get; set; }
@@ -53,13 +55,31 @@
         }
     }
 
-    private async Task OuvrirAsync()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Après le retour d'un fournisseur, sa photo attend d'être recadrée. La lecture se fait ici, et non au
+        // prérendu, car elle ne sert qu'une fois.
+        if (charge && !attenteVerifiee && Id is { } id)
+        {
+            attenteVerifiee = true;
+
+            if (EnAttente.Prendre(id) is { } contenu)
+            {
+                await OuvrirAsync(contenu);
+            }
+        }
+    }
+
+    private Task OuvrirAsync() => OuvrirAsync(null);
+
+    private async Task OuvrirAsync(byte[]? photoInitiale)
     {
         var parametres = new DialogParameters<DialoguePhotoProfil>
         {
             { d => d.Nom, Nom },
             { d => d.Id, Id },
-            { d => d.PhotoId, photoId }
+            { d => d.PhotoId, photoId },
+            { d => d.PhotoInitiale, photoInitiale }
         };
         var options = new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true };
         await DialogService.ShowAsync<DialoguePhotoProfil>(null, parametres, options);

@@ -6,7 +6,7 @@
     display: flex;
     align-items: center;
     gap: 0.85rem;
-    padding: .6rem .25rem;
+    padding: .6rem 0 .6rem .25rem;
     border-bottom: 1px solid #E6E1D6;
 }
 
@@ -20,7 +20,9 @@
     height: 1.35rem;
 }
 
+/* Le texte prend la place libre : le bouton reste à droite, aligné sur les autres actions du profil. */
 .mz-fournisseur-texte {
+    flex: 1;
     min-width: 0;
     overflow-wrap: anywhere;
 }
