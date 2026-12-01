@@ -51,6 +51,7 @@ public class GestionnaireRequeteGererConnexionTest : BaseTest<GestionnaireRequet
         // Assert
         ValiderNombreAppels(trouverIdentite: 1, trouverUtilisateur: 1, mettreAJour: 1, verifierCourriel: 0, genererCode: 0, enregistrerNouveau: 0);
         result.Statut.Should().Be(StatutConnexion.Connecte);
+        result.CompteCree.Should().BeFalse();
         result.Utilisateur.Should().BeEquivalentTo(utilisateurAttendue.VersDto());
         identiteExterne.DerniereConnexionLe.Should().Be(FakeTimeProvider.GetUtcNow());
         identiteExterne.DerniereConnexionLe.Should().NotBe(dateConnexionDepart);
@@ -133,6 +134,7 @@ public class GestionnaireRequeteGererConnexionTest : BaseTest<GestionnaireRequet
         // Assert
         ValiderNombreAppels(trouverIdentite: 1, trouverUtilisateur: 0, mettreAJour: 0, verifierCourriel: 1, genererCode: 0, enregistrerNouveau: 0);
         result.Statut.Should().Be(StatutConnexion.CompteProbable);
+        result.CompteCree.Should().BeFalse();
         result.Utilisateur.Should().BeNull();
     }
 
@@ -316,6 +318,7 @@ public class GestionnaireRequeteGererConnexionTest : BaseTest<GestionnaireRequet
         // Assert
         ValiderNombreAppels(trouverIdentite: 2, trouverUtilisateur: 1, mettreAJour: 1, verifierCourriel: 1, genererCode: 1, enregistrerNouveau: 1);
         result.Statut.Should().Be(StatutConnexion.Connecte);
+        result.CompteCree.Should().BeFalse();
         result.Utilisateur.Should().BeEquivalentTo(utilisateurAttendu.VersDto());
         identiteExterne.DerniereConnexionLe.Should().Be(FakeTimeProvider.GetUtcNow());
         identiteExterne.DerniereConnexionLe.Should().NotBe(dateConnexionDepart);
@@ -391,6 +394,7 @@ public class GestionnaireRequeteGererConnexionTest : BaseTest<GestionnaireRequet
         string? courrielIdentite)
     {
         reponse.Statut.Should().Be(StatutConnexion.Connecte);
+        reponse.CompteCree.Should().BeTrue();
         reponse.Utilisateur.Should().BeEquivalentTo(compte.Utilisateur.VersDto());
         compte.Utilisateur.Id.Version.Should().Be(7);
         compte.Utilisateur.Role.Should().Be("membre");
