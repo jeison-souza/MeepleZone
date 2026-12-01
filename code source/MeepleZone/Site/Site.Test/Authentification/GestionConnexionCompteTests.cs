@@ -107,6 +107,40 @@ public class GestionConnexionCompteTests : BaseTest<object>
     }
 
     [Fact]
+    public async Task Traiter_CompteCree_ReprendLaPhotoPourLeNouvelUtilisateur()
+    {
+        // Arrange
+        var domaine = CreerDomaine(new GererConnexionReponse(StatutConnexion.Connecte, CreerFixture<UtilisateurConnecteDto>(), true));
+        var contexte = CreerContexte(domaine, CreerPrincipalFournisseur(CreerFixture<string>()));
+        ClaimsPrincipal? utilisateurPendantLaReprise = null;
+        A.CallTo(() => domaine.ObtenirProfilAsync(A<ObtenirProfilRequete>._))
+            .Invokes(() => utilisateurPendantLaReprise = contexte.HttpContext.User)
+            .Returns(new ProfilDto("Nom", null, "CODE2345", VisibiliteCollection.Privee, false, Guid.NewGuid()));
+
+        // Act
+        await GestionConnexionCompte.Traiter(contexte);
+
+        // Assert
+        A.CallTo(() => domaine.ObtenirProfilAsync(A<ObtenirProfilRequete>._)).MustHaveHappenedOnceExactly();
+        utilisateurPendantLaReprise.Should().BeSameAs(contexte.Principal);
+    }
+
+    [Fact]
+    public async Task Traiter_ConnexionOrdinaire_NeToucheJamaisALaPhoto()
+    {
+        // Arrange
+        var domaine = CreerDomaine(new GererConnexionReponse(StatutConnexion.Connecte, CreerFixture<UtilisateurConnecteDto>(), false));
+        var contexte = CreerContexte(domaine, CreerPrincipalFournisseur(CreerFixture<string>()));
+
+        // Act
+        await GestionConnexionCompte.Traiter(contexte);
+
+        // Assert
+        A.CallTo(() => domaine.ObtenirProfilAsync(A<ObtenirProfilRequete>._)).MustNotHaveHappened();
+        A.CallTo(() => domaine.ModifierPhotoAsync(A<ModifierPhotoRequete>._)).MustNotHaveHappened();
+    }
+
+    [Fact]
     public async Task Traiter_CompteProbable_LancerExceptionEtGarderLePrincipalDuFournisseur()
     {
         // Arrange
