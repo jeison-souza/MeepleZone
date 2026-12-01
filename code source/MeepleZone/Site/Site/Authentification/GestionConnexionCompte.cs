@@ -1,6 +1,7 @@
 ﻿using MeepleZone.Domaines.Compte;
 using MeepleZone.Domaines.Compte.Contrats.Enums;
 using MeepleZone.Site.Authentification.Liaison;
+using MeepleZone.Site.Photos;
 using Microsoft.AspNetCore.Authentication.OAuth;
 using Microsoft.Extensions.DependencyInjection;
 using System;
@@ -24,6 +25,9 @@ public static class GestionConnexionCompte
         // Liaison à un compte déjà connecté : tout se fait au retour (GestionLiaisonCompte), sans créer ni trouver d'utilisateur.
         if (GestionLiaisonCompte.EstLiaison(context.Properties))
         {
+            // Le jeton n'existe que pendant ce crochet : la reprise de la photo se prépare ici.
+            ReprisePhotoFournisseur.Preparer(context);
+
             return;
         }
 
@@ -37,6 +41,16 @@ public static class GestionConnexionCompte
         {
             case StatutConnexion.Connecte when reponse.Utilisateur is not null:
                 context.Principal = new ConstructeurIdentite().Construire(reponse.Utilisateur, context.Scheme.Name);
+
+                // Seul un compte qui vient d'être créé reprend la photo : une connexion ordinaire ne la change jamais.
+                if (reponse.CompteCree)
+                {
+                    // Le cookie n'existe pas encore : le domaine lit l'utilisateur de la requête.
+                    context.HttpContext.User = context.Principal;
+                    ReprisePhotoFournisseur.Preparer(context);
+                    await ReprisePhotoFournisseur.ReprendreSiAucuneAsync(context.HttpContext);
+                }
+
                 break;
             case StatutConnexion.CompteProbable:
                 throw new CompteProbableException();

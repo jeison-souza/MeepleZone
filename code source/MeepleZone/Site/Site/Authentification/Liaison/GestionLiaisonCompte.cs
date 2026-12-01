@@ -1,5 +1,7 @@
 using MeepleZone.Domaines.Compte;
+using MeepleZone.Domaines.Compte.Contrats.Enums;
 using MeepleZone.Domaines.Compte.Contrats.Modeles;
+using MeepleZone.Site.Photos;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Extensions.DependencyInjection;
@@ -85,6 +87,12 @@ public static class GestionLiaisonCompte
             var reponse = await domaine.LierFournisseurAsync(new LierFournisseurRequete(requete.Fournisseur, requete.IdentifiantCompteExterne, requete.Courriel));
 
             resultat = ResultatLiaisonExtensions.De(reponse.Statut);
+
+            // Un fournisseur nouvellement ajouté donne sa photo à un compte qui n'en a pas; aucun échec ne remonte.
+            if (reponse.Statut == StatutLiaison.Liee)
+            {
+                await ReprisePhotoFournisseur.ReprendreSiAucuneAsync(context.HttpContext);
+            }
         }
         catch (Exception exception)
         {
