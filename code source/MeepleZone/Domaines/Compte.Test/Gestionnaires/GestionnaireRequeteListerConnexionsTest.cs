@@ -43,7 +43,7 @@ public class GestionnaireRequeteListerConnexionsTest : BaseTest<GestionnaireRequ
 
         // Assert
         result.Should().BeEquivalentTo(
-            identites.Select(i => new ConnexionDto(i.Fournisseur, i.Courriel, i.CreeLe)),
+            identites.Select(i => new ConnexionDto(i.Id, i.Fournisseur, i.Courriel, i.CreeLe)),
             options => options.WithStrictOrdering());
     }
 

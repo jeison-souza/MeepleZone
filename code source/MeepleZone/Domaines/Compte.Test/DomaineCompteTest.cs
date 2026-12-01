@@ -1,6 +1,7 @@
 ﻿using AutoFixture;
 using FakeItEasy;
 using FluentAssertions;
+using MeepleZone.Domaines.Compte.Contrats.Enums;
 using MeepleZone.Domaines.Compte.Contrats.Modeles;
 using MeepleZone.Systeme.BaseTest;
 using MeepleZone.Systeme.Interfaces.Gestionnaires;
@@ -38,9 +39,12 @@ public class DomaineCompteTest : BaseTest<DomaineCompte>
 
     private Fake<IGestionnaireRequete<RetirerPhotoReponse, RetirerPhotoRequete>> _gestionnaireRetirerPhoto = null!;
 
+    private Fake<IGestionnaireRequete<StatutVerificationConnexion, VerifierConnexionRequete>> _gestionnaireVerifierConnexion = null!;
+
     public override void InitialiserDependence()
     {
         base.InitialiserDependence();
+        _gestionnaireVerifierConnexion = CreerFausse<IGestionnaireRequete<StatutVerificationConnexion, VerifierConnexionRequete>>();
         _gestionnaireModifierPhoto = CreerFausse<IGestionnaireRequete<ModifierPhotoReponse, ModifierPhotoRequete>>();
         _gestionnaireObtenirPhoto = CreerFausse<IGestionnaireRequete<PhotoDto?, ObtenirPhotoRequete>>();
         _gestionnaireRetirerPhoto = CreerFausse<IGestionnaireRequete<RetirerPhotoReponse, RetirerPhotoRequete>>();
@@ -270,6 +274,23 @@ public class DomaineCompteTest : BaseTest<DomaineCompte>
         _gestionnaireRetirerPhoto.CallsTo(g => g.TraiterAsync(A<RetirerPhotoRequete>._))
             .MustHaveHappenedOnceExactly();
         result.Should().BeSameAs(reponseAttendue);
+    }
+
+    [Fact]
+    public async Task VerifierConnexionAsync_EnToutTemps_DeleguerAuGestionnaireEtRetournerSaReponse()
+    {
+        // Arrange
+        var requete = CreerFixture<VerifierConnexionRequete>();
+        _gestionnaireVerifierConnexion.CallsTo(g => g.TraiterAsync(requete))
+            .Returns(StatutVerificationConnexion.AutreCompte);
+
+        // Act
+        var result = await InstanceTest.VerifierConnexionAsync(requete);
+
+        // Assert
+        _gestionnaireVerifierConnexion.CallsTo(g => g.TraiterAsync(A<VerifierConnexionRequete>._))
+            .MustHaveHappenedOnceExactly();
+        result.Should().Be(StatutVerificationConnexion.AutreCompte);
     }
 
     [Fact]

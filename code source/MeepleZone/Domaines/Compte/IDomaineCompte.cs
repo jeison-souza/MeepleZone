@@ -1,4 +1,5 @@
-﻿using MeepleZone.Domaines.Compte.Contrats.Modeles;
+﻿using MeepleZone.Domaines.Compte.Contrats.Enums;
+using MeepleZone.Domaines.Compte.Contrats.Modeles;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -31,4 +32,6 @@ public interface IDomaineCompte
     Task<RetirerPhotoReponse> RetirerPhotoAsync(RetirerPhotoRequete requete);
 
     Task<SupprimerCompteReponse> SupprimerCompteAsync(SupprimerCompteRequete requete);
+
+    Task<StatutVerificationConnexion> VerifierConnexionAsync(VerifierConnexionRequete requete);
 }

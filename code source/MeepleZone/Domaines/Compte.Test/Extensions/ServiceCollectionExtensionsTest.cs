@@ -1,5 +1,6 @@
 ﻿using FakeItEasy;
 using FluentAssertions;
+using MeepleZone.Domaines.Compte.Contrats.Enums;
 using MeepleZone.Domaines.Compte.Contrats.Modeles;
 using MeepleZone.Domaines.Compte.Extensions;
 using MeepleZone.Domaines.Compte.Gestionnaires;
@@ -65,5 +66,6 @@ public class ServiceCollectionExtensionsTest : BaseTest<ServiceCollection>
         portee.ServiceProvider.GetRequiredService<IGestionnaireRequete<ModifierPhotoReponse, ModifierPhotoRequete>>().Should().BeOfType<GestionnaireRequeteModifierPhoto>();
         portee.ServiceProvider.GetRequiredService<IGestionnaireRequete<PhotoDto?, ObtenirPhotoRequete>>().Should().BeOfType<GestionnaireRequeteObtenirPhoto>();
         portee.ServiceProvider.GetRequiredService<IGestionnaireRequete<RetirerPhotoReponse, RetirerPhotoRequete>>().Should().BeOfType<GestionnaireRequeteRetirerPhoto>();
+        portee.ServiceProvider.GetRequiredService<IGestionnaireRequete<StatutVerificationConnexion, VerifierConnexionRequete>>().Should().BeOfType<GestionnaireRequeteVerifierConnexion>();
     }
 }

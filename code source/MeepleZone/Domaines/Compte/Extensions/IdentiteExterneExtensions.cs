@@ -9,7 +9,7 @@ public static class IdentiteExterneExtensions
     {
         public ConnexionDto VersDto()
         {
-            return new ConnexionDto(identite.Fournisseur, identite.Courriel, identite.CreeLe);
+            return new ConnexionDto(identite.Id, identite.Fournisseur, identite.Courriel, identite.CreeLe);
         }
     }
 }
