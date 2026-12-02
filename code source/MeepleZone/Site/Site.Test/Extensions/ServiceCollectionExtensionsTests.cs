@@ -2,11 +2,15 @@ using FluentAssertions;
 using MeepleZone.Domaines.Amitie;
 using MeepleZone.Domaines.Compte;
 using MeepleZone.Site.Extensions;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Microsoft.Net.Http.Headers;
 using System;
 using System.Collections.Generic;
 using System.Net;
@@ -96,6 +100,28 @@ public class ServiceCollectionExtensionsTests
         // Assert
         options.XmlRepository.Should().NotBeNull();
         options.XmlRepository!.Should().BeOfType<Microsoft.AspNetCore.DataProtection.Repositories.FileSystemXmlRepository>();
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void ConfigurerAntiforgery_CookieDuJeton_PorteSecureSeulementEnHttps(bool enHttps, bool secureAttendu)
+    {
+        // Arrange
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddDataProtection().UseEphemeralDataProtectionProvider();
+        services.ConfigurerAntiforgery();
+        using var fournisseur = services.BuildServiceProvider();
+        var contexte = new DefaultHttpContext { RequestServices = fournisseur };
+        contexte.Request.IsHttps = enHttps;
+
+        // Act
+        fournisseur.GetRequiredService<IAntiforgery>().GetAndStoreTokens(contexte);
+
+        // Assert
+        var cookie = SetCookieHeaderValue.Parse(contexte.Response.Headers.SetCookie.ToString());
+        cookie.Secure.Should().Be(secureAttendu);
     }
 
     [Theory]
