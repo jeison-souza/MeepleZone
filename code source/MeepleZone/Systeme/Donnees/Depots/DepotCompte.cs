@@ -6,8 +6,10 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Linq;
 using System.Threading.Tasks;
+using static MeepleZone.Systeme.Donnees.Depots.ErreursPostgres;
 
 namespace MeepleZone.Systeme.Donnees.Depots;
 
@@ -193,6 +195,44 @@ public class DepotCompte(IDbContextFactory<MeepleZoneContexte> fabrique) : IDepo
         catch (DbUpdateConcurrencyException)
         {
             return ResultatModificationVisibilite.Introuvable;
+        }
+    }
+
+    public async Task<ResultatRetraitIdentite> RetirerIdentiteAsync(Guid utilisateurId, Guid identiteId)
+    {
+        await using var contexte = await _fabrique.CreateDbContextAsync();
+
+        try
+        {
+            // Sérialisable : de deux retraits simultanés qui laisseraient le compte sans connexion, le second échoue.
+            await using var transaction = await contexte.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
+            var identites = await contexte.IdentitesExternes
+                .AsNoTracking()
+                .Where(i => i.UtilisateurId == utilisateurId)
+                .Select(i => i.Id)
+                .ToListAsync();
+
+            if (!identites.Contains(identiteId))
+            {
+                return ResultatRetraitIdentite.Introuvable;
+            }
+
+            if (identites.Count <= 1)
+            {
+                return ResultatRetraitIdentite.DerniereIdentite;
+            }
+
+            await contexte.IdentitesExternes
+                .Where(i => i.Id == identiteId && i.UtilisateurId == utilisateurId)
+                .ExecuteDeleteAsync();
+
+            await transaction.CommitAsync();
+            return ResultatRetraitIdentite.Retiree;
+        }
+        catch (Exception ex) when (EstUneEcritureConcurrente(ex))
+        {
+            return ResultatRetraitIdentite.Conflit;
         }
     }
 

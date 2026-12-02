@@ -60,6 +60,7 @@ public class ServiceCollectionExtensionsTest : BaseTest<ServiceCollection>
         portee.ServiceProvider.GetRequiredService<IGestionnaireRequete<IReadOnlyList<ConnexionDto>, ListerConnexionsRequete>>().Should().BeOfType<GestionnaireRequeteListerConnexions>();
         portee.ServiceProvider.GetRequiredService<IGestionnaireRequete<LierFournisseurReponse, LierFournisseurRequete>>().Should().BeOfType<GestionnaireRequeteLierFournisseur>();
         portee.ServiceProvider.GetRequiredService<IGestionnaireRequete<ModifierNomAffichageReponse, ModifierNomAffichageRequete>>().Should().BeOfType<GestionnaireRequeteModifierNomAffichage>();
+        portee.ServiceProvider.GetRequiredService<IGestionnaireRequete<RetirerConnexionReponse, RetirerConnexionRequete>>().Should().BeOfType<GestionnaireRequeteRetirerConnexion>();
         portee.ServiceProvider.GetRequiredService<IGestionnaireRequete<ModifierVisibiliteReponse, ModifierVisibiliteRequete>>().Should().BeOfType<GestionnaireRequeteModifierVisibilite>();
         portee.ServiceProvider.GetRequiredService<IGestionnaireRequete<ProfilDto?, ObtenirProfilRequete>>().Should().BeOfType<GestionnaireRequeteObtenirProfil>();
         portee.ServiceProvider.GetRequiredService<IGestionnaireRequete<RegenererCodeAmitieReponse, RegenererCodeAmitieRequete>>().Should().BeOfType<GestionnaireRequeteRegenererCodeAmitie>();

@@ -29,6 +29,7 @@ Les tests unitaires du projet n'utilisent pas de base de données ([ADR 0008](..
 | [`21-photo-profil.sql`](21-photo-profil.sql) | Photo de profil ([ADR 0019](../adr/0019-photo-de-profil.md)) : contraintes de la table `annexe`, ordre des écritures du remplacement et du retrait, lecture limitée aux annexes qui sont une photo, liens entre deux personnes, suppression refusée d'un compte qui a encore une annexe | 14 |
 | [`22-photo-amities.sql`](22-photo-amities.sql) | Requêtes du dépôt des amitiés qui lisent la photo : amis, demandes reçues, demandes envoyées avec jointure externe vers le compte visé | 4 |
 | [`23-nom-affichage.sql`](23-nom-affichage.sql) | Modification du nom d'affichage : seul `NOT NULL` est imposé par la base (la longueur et le nom vide sont refusés par le code), comptes techniques de rôle `systeme`, accents et emoji, nom relu par les listes d'amis sans copie | 8 |
+| [`24-retrait-connexion.sql`](24-retrait-connexion.sql) | Retrait d'une connexion externe ([ADR 0004](../adr/0004-liaison-comptes-fournisseurs.md)) : seule la connexion du compte visé est supprimée, le compte et sa photo restent, la connexion peut être liée de nouveau, la suppression du compte retire encore ses connexions; deux retraits simultanés à essayer à la main | 7 |
 
 ## Exécution
 
@@ -40,13 +41,15 @@ Chaque script fonctionne dans une transaction qui se termine par un `ROLLBACK` :
 
 ## Dernière exécution
 
-Les 365 cas ont été exécutés du 11 au 30 novembre 2026 contre la base de développement, chacun après l'application des migrations qu'il vérifie. Tous sont conformes. Une première exécution a échoué sur un problème de droits : les tables du catalogue et de `possession` avaient été créées avec un compte d'administration, ce qui les rendait inaccessibles au compte de l'application. Le script a révélé l'erreur, qui a été corrigée (propriétaire et privilèges) avant que le site ne s'en serve.
+Les 380 cas ont été exécutés du 11 novembre au 2 décembre 2026 contre la base de développement, chacun après l'application des migrations qu'il vérifie. Tous sont conformes. Une première exécution a échoué sur un problème de droits : les tables du catalogue et de `possession` avaient été créées avec un compte d'administration, ce qui les rendait inaccessibles au compte de l'application. Le script a révélé l'erreur, qui a été corrigée (propriétaire et privilèges) avant que le site ne s'en serve.
 
 La migration des amitiés, vérifiée par `14-amities.sql` le 27 novembre, a été appliquée par l'application à son démarrage. Ce script a été exécuté de nouveau le 27 novembre, après l'ajout de la colonne `demande_amitie.code_destinataire`.
 
 La migration qui limite l'unicité aux courriels vérifiés a été appliquée par l'application à son démarrage, puis vérifiée le 28 novembre par `08-comptes-techniques.sql` et `15-courriel-verifie.sql`. La migration de la table `demande_verification` a été appliquée de la même façon, puis vérifiée le 28 novembre par `16-demande-verification.sql`. Les requêtes du dépôt des amitiés ont été vérifiées le 28 novembre par `17-amities-depot.sql`, et la consultation de la collection d'un ami par `18-collection-ami.sql`. Les requêtes des demandes de vérification ont été vérifiées par `19-verification-depot.sql`, et la confirmation d'un courriel par `20-confirmation-courriel.sql`.
 
 La photo de profil a été vérifiée le 30 novembre par `21-photo-profil.sql`. La première exécution a montré qu'une suppression bloquée par `ON DELETE RESTRICT` donne le code `23001` avec PostgreSQL 18, et non `23503` : le dépôt des comptes, qui ne reconnaissait que le second, a été corrigé. La lecture de la photo dans les listes d'amitié a été vérifiée le même jour par `22-photo-amities.sql`.
+
+La modification du nom d'affichage a été vérifiée le 2 décembre par `23-nom-affichage.sql` (8 cas), et le retrait d'une connexion externe par `24-retrait-connexion.sql` (7 cas, tous conformes). L'essai manuel à deux fenêtres de la partie C de ce dernier script a aussi été fait le 2 décembre : la seconde transaction sérialisable, qui avait lu les deux connexions avant que la première retire l'une d'elles, a été refusée (« could not serialize access due to read/write dependencies among transactions », erreur `40001`), et le compte a gardé une connexion.
 
 ## Ce que ces scripts ne prouvent pas
 
