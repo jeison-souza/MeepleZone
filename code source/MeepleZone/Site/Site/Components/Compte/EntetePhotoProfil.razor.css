@@ -30,47 +30,18 @@
     outline-offset: 2px;
 }
 
-/* Voile avec le crayon au centre, au survol ou au clavier. */
-.mz-photo-voile {
+/* Petit crayon dans le coin, sur tous les écrans (le survol n'existe pas au toucher). */
+.mz-photo-pastille {
     position: absolute;
-    inset: 0;
+    right: -0.2rem;
+    bottom: -0.2rem;
     display: flex;
     align-items: center;
     justify-content: center;
+    width: 1.4rem;
+    height: 1.4rem;
+    border: 2px solid var(--mud-palette-background);
     border-radius: 50%;
-    background: rgba(0, 0, 0, 0.55);
+    background: var(--mud-palette-primary);
     color: #FFFFFF;
-    opacity: 0;
-    transition: opacity 0.15s;
-}
-
-.mz-photo-bouton:hover:enabled .mz-photo-voile,
-.mz-photo-bouton:focus-visible .mz-photo-voile {
-    opacity: 1;
-}
-
-.mz-photo-pastille {
-    display: none;
-}
-
-/* Écrans tactiles : sans survol, un petit crayon reste visible dans le coin. */
-@media (hover: none) {
-    .mz-photo-voile {
-        display: none;
-    }
-
-    .mz-photo-pastille {
-        position: absolute;
-        right: -0.2rem;
-        bottom: -0.2rem;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 1.4rem;
-        height: 1.4rem;
-        border: 2px solid var(--mud-palette-background);
-        border-radius: 50%;
-        background: var(--mud-palette-primary);
-        color: #FFFFFF;
-    }
 }

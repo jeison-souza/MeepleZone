@@ -14,9 +14,6 @@
     <button type="button" class="mz-photo-bouton" aria-label="Modifier ma photo de profil" title="Modifier ma photo de profil"
             disabled="@(!charge)" @onclick="OuvrirAsync">
         <AvatarUtilisateur Nom="@Nom" Id="@Id" PhotoId="@photoId" Size="Size.Large" />
-        <span class="mz-photo-voile" aria-hidden="true">
-            <MudIcon Icon="@Icons.Material.Filled.Edit" Size="Size.Small" />
-        </span>
         <span class="mz-photo-pastille" aria-hidden="true">
             <MudIcon Icon="@Icons.Material.Filled.Edit" Style="font-size: 0.8rem;" />
         </span>
