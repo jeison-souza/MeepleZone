@@ -134,6 +134,9 @@ else
 // Doit venir en premier : le schéma (https) et l'adresse doivent être corrigés avant HSTS, la redirection HTTPS et l'authentification.
 app.UseForwardedHeaders();
 
+// Avant le reste du pipeline : les fichiers statiques, les pages et la page d'erreur portent ces en-têtes.
+app.UtiliserEnTetesSecurite();
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
