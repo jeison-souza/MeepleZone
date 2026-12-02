@@ -49,7 +49,7 @@ La migration qui limite l'unicité aux courriels vérifiés a été appliquée p
 
 La photo de profil a été vérifiée le 30 novembre par `21-photo-profil.sql`. La première exécution a montré qu'une suppression bloquée par `ON DELETE RESTRICT` donne le code `23001` avec PostgreSQL 18, et non `23503` : le dépôt des comptes, qui ne reconnaissait que le second, a été corrigé. La lecture de la photo dans les listes d'amitié a été vérifiée le même jour par `22-photo-amities.sql`.
 
-La modification du nom d'affichage a été vérifiée le 2 décembre par `23-nom-affichage.sql` (8 cas), et le retrait d'une connexion externe par `24-retrait-connexion.sql` (7 cas, tous conformes). L'essai manuel à deux fenêtres de la partie C de ce dernier script (erreur `40001` attendue) n'a pas encore été fait.
+La modification du nom d'affichage a été vérifiée le 2 décembre par `23-nom-affichage.sql` (8 cas), et le retrait d'une connexion externe par `24-retrait-connexion.sql` (7 cas, tous conformes). L'essai manuel à deux fenêtres de la partie C de ce dernier script a aussi été fait le 2 décembre : la seconde transaction sérialisable, qui avait lu les deux connexions avant que la première retire l'une d'elles, a été refusée (« could not serialize access due to read/write dependencies among transactions », erreur `40001`), et le compte a gardé une connexion.
 
 ## Ce que ces scripts ne prouvent pas
 
