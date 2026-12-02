@@ -1,0 +1,112 @@
+@using MeepleZone.Domaines.Compte
+@using MeepleZone.Domaines.Compte.Contrats.Enums
+@using MeepleZone.Domaines.Compte.Contrats.Modeles
+@using MeepleZone.Site.Authentification.Actualisation
+@using Microsoft.Extensions.Logging
+@inject IDomaineCompte Domaine
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+@inject ILogger<LigneNomAffichage> Journal
+
+@* Photo et nom d'affichage du compte; le nom est montré aux autres personnes (amis, demandes d'amitié, collection partagée). *@
+@if (nom is not null)
+{
+    <div class="mz-nom-ligne">
+        <EntetePhotoProfil Nom="@nom" Id="@Id" />
+        <div class="mz-nom-texte">
+            <MudText Typo="Typo.subtitle2" HtmlTag="h3">Nom d'affichage</MudText>
+            <MudText Typo="Typo.body1" Class="mz-nom-valeur">@nom</MudText>
+        </div>
+        <div class="mz-nom-actions">
+            <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" Disabled="enCours"
+                           aria-label="Modifier mon nom d'affichage" title="Modifier le nom d'affichage" OnClick="ModifierAsync" />
+        </div>
+    </div>
+}
+
+@code {
+    private string? nom;
+    private bool enCours;
+
+    [Parameter]
+    public string? Nom { get; set; }
+
+    [Parameter]
+    public Guid? Id { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Le nom du cookie sert tant que la base n'a pas répondu (et si elle ne répond pas).
+        nom = Nom;
+
+        try
+        {
+            nom = (await Domaine.ObtenirProfilAsync(new ObtenirProfilRequete()))?.NomAffichage ?? nom;
+        }
+        catch (Exception exception)
+        {
+            // L'erreur est déjà signalée à l'écran par la section de partage.
+            Journal.LogError(exception, "Chargement du nom d'affichage du compte impossible.");
+        }
+    }
+
+    private async Task ModifierAsync()
+    {
+        var parametres = new DialogParameters<DialogueNomAffichage> { { d => d.NomActuel, nom } };
+        var options = new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true };
+        var dialogue = await DialogService.ShowAsync<DialogueNomAffichage>(null, parametres, options);
+        var resultat = await dialogue.Result;
+
+        if (resultat is not { Canceled: false, Data: string nouveau } || nouveau == nom)
+        {
+            return;
+        }
+
+        await EnregistrerAsync(nouveau);
+    }
+
+    private async Task EnregistrerAsync(string saisie)
+    {
+        enCours = true;
+
+        try
+        {
+            var reponse = await Domaine.ModifierNomAffichageAsync(new ModifierNomAffichageRequete(saisie));
+
+            switch (reponse.Statut)
+            {
+                case StatutModificationNomAffichage.Modifie:
+                    // Le cookie garde l'ancien nom jusqu'à la prochaine connexion : un rechargement complet par cette
+                    // route le refait, pour que le menu et l'en-tête affichent le nouveau nom.
+                    Navigation.NavigateTo(GestionActualisationIdentite.Route, forceLoad: true);
+                    break;
+
+                case StatutModificationNomAffichage.NomInvalide:
+                    Snackbar.Add("Ce nom n'est pas valide : il doit compter entre 1 et 50 caractères.", Severity.Error);
+                    break;
+
+                case StatutModificationNomAffichage.CompteProtege:
+                    Snackbar.Add("Le nom de ce compte ne peut pas être modifié.", Severity.Error);
+                    break;
+
+                case StatutModificationNomAffichage.CompteIntrouvable:
+                    Snackbar.Add("Votre compte est introuvable. Déconnectez-vous, puis reconnectez-vous.", Severity.Error);
+                    break;
+
+                default:
+                    Snackbar.Add("Le nom n'a pas pu être enregistré. Réessayez.", Severity.Error);
+                    break;
+            }
+        }
+        catch (Exception exception)
+        {
+            Journal.LogError(exception, "Modification du nom d'affichage impossible.");
+            Snackbar.Add("Le nom n'a pas pu être enregistré. Réessayez dans un instant.", Severity.Error);
+        }
+        finally
+        {
+            enCours = false;
+        }
+    }
+}

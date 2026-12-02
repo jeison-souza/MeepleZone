@@ -17,12 +17,12 @@
                 @* Avec un ActivatorContent personnalisé, MudMenu ne branche pas le clic : le bouton appelle lui-même
                    menu.ToggleAsync. *@
                 <button type="button" class="mz-avatar-bouton" aria-label="Ouvrir le menu de l'utilisateur" @onclick="menu.ToggleAsync">
-                    <AvatarUtilisateur Nom="@authentification.User.NomAffichage()" Id="@authentification.User.Id()" PhotoId="@photoId" />
+                    <AvatarUtilisateur Nom="@(nom ?? authentification.User.NomAffichage())" Id="@authentification.User.Id()" PhotoId="@photoId" />
                 </button>
             </ActivatorContent>
             <ChildContent>
                 <div class="mz-menu-identite">
-                    <span class="mz-menu-nom">@(authentification.User.NomAffichage() ?? "Mon compte")</span>
+                    <span class="mz-menu-nom">@(nom ?? authentification.User.NomAffichage() ?? "Mon compte")</span>
                     @if (courriel is not null)
                     {
                         <span class="mz-menu-courriel">@courriel</span>
@@ -50,6 +50,7 @@
 </AuthorizeView>
 
 @code {
+    private string? nom;
     private string? courriel;
     private Guid? photoId;
 
@@ -80,12 +81,15 @@
         try
         {
             var profil = await Domaine.ObtenirProfilAsync(new ObtenirProfilRequete());
+            // Le nom vient de la base : le cookie garde l'ancien jusqu'à son renouvellement.
+            nom = profil?.NomAffichage;
             courriel = profil?.Courriel;
             photoId = profil?.PhotoId;
         }
         catch (Exception exception)
         {
-            // Le menu reste utilisable sans le courriel ni la photo.
+            // Le menu reste utilisable sans le courriel ni la photo (le nom du cookie sert alors).
+            nom = null;
             courriel = null;
             photoId = null;
             Journal.LogError(exception, "Chargement du profil pour le menu impossible.");
