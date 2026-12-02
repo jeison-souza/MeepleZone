@@ -41,13 +41,15 @@ Chaque script fonctionne dans une transaction qui se termine par un `ROLLBACK` :
 
 ## Dernière exécution
 
-Les 365 cas ont été exécutés du 11 au 30 novembre 2026 contre la base de développement, chacun après l'application des migrations qu'il vérifie. Tous sont conformes. Une première exécution a échoué sur un problème de droits : les tables du catalogue et de `possession` avaient été créées avec un compte d'administration, ce qui les rendait inaccessibles au compte de l'application. Le script a révélé l'erreur, qui a été corrigée (propriétaire et privilèges) avant que le site ne s'en serve.
+Les 380 cas ont été exécutés du 11 novembre au 2 décembre 2026 contre la base de développement, chacun après l'application des migrations qu'il vérifie. Tous sont conformes. Une première exécution a échoué sur un problème de droits : les tables du catalogue et de `possession` avaient été créées avec un compte d'administration, ce qui les rendait inaccessibles au compte de l'application. Le script a révélé l'erreur, qui a été corrigée (propriétaire et privilèges) avant que le site ne s'en serve.
 
 La migration des amitiés, vérifiée par `14-amities.sql` le 27 novembre, a été appliquée par l'application à son démarrage. Ce script a été exécuté de nouveau le 27 novembre, après l'ajout de la colonne `demande_amitie.code_destinataire`.
 
 La migration qui limite l'unicité aux courriels vérifiés a été appliquée par l'application à son démarrage, puis vérifiée le 28 novembre par `08-comptes-techniques.sql` et `15-courriel-verifie.sql`. La migration de la table `demande_verification` a été appliquée de la même façon, puis vérifiée le 28 novembre par `16-demande-verification.sql`. Les requêtes du dépôt des amitiés ont été vérifiées le 28 novembre par `17-amities-depot.sql`, et la consultation de la collection d'un ami par `18-collection-ami.sql`. Les requêtes des demandes de vérification ont été vérifiées par `19-verification-depot.sql`, et la confirmation d'un courriel par `20-confirmation-courriel.sql`.
 
 La photo de profil a été vérifiée le 30 novembre par `21-photo-profil.sql`. La première exécution a montré qu'une suppression bloquée par `ON DELETE RESTRICT` donne le code `23001` avec PostgreSQL 18, et non `23503` : le dépôt des comptes, qui ne reconnaissait que le second, a été corrigé. La lecture de la photo dans les listes d'amitié a été vérifiée le même jour par `22-photo-amities.sql`.
+
+La modification du nom d'affichage a été vérifiée le 2 décembre par `23-nom-affichage.sql` (8 cas), et le retrait d'une connexion externe par `24-retrait-connexion.sql` (7 cas, tous conformes). L'essai manuel à deux fenêtres de la partie C de ce dernier script (erreur `40001` attendue) n'a pas encore été fait.
 
 ## Ce que ces scripts ne prouvent pas
 
