@@ -19,6 +19,8 @@ public interface IDomaineCompte
 
     Task<IReadOnlyList<ConnexionDto>> ListerConnexionsAsync(ListerConnexionsRequete requete);
 
+    Task<ModifierNomAffichageReponse> ModifierNomAffichageAsync(ModifierNomAffichageRequete requete);
+
     Task<ModifierPhotoReponse> ModifierPhotoAsync(ModifierPhotoRequete requete);
 
     Task<ModifierVisibiliteReponse> ModifierVisibiliteAsync(ModifierVisibiliteRequete requete);

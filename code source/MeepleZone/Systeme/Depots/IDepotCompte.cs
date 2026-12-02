@@ -23,6 +23,12 @@ public interface IDepotCompte
     /// </summary>
     Task<ResultatModificationCourriel> ModifierCourrielAsync(Guid utilisateurId, string courriel);
 
+    /// <summary>
+    /// Enregistre le nom d'affichage, déjà validé et sans espaces aux extrémités. Le compte technique « système »
+    /// ne se renomme pas.
+    /// </summary>
+    Task<ResultatModificationNomAffichage> ModifierNomAffichageAsync(Guid utilisateurId, string nomAffichage);
+
     Task<ResultatModificationVisibilite> ModifierVisibiliteAsync(Guid utilisateurId, string visibilite);
 
     Task<ResultatSuppressionCompte> SupprimerCompteAsync(Guid utilisateurId, Guid compteSupprimeId);

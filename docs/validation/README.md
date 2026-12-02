@@ -28,6 +28,7 @@ Les tests unitaires du projet n'utilisent pas de base de données ([ADR 0008](..
 | [`20-confirmation-courriel.sql`](20-confirmation-courriel.sql) | Confirmation d'un courriel : retrait du courriel des autres comptes, demandes d'amitié trouvées sans égard à la casse, contraintes qui justifient leur suppression, rattachement avec saisie conservée | 8 |
 | [`21-photo-profil.sql`](21-photo-profil.sql) | Photo de profil ([ADR 0019](../adr/0019-photo-de-profil.md)) : contraintes de la table `annexe`, ordre des écritures du remplacement et du retrait, lecture limitée aux annexes qui sont une photo, liens entre deux personnes, suppression refusée d'un compte qui a encore une annexe | 14 |
 | [`22-photo-amities.sql`](22-photo-amities.sql) | Requêtes du dépôt des amitiés qui lisent la photo : amis, demandes reçues, demandes envoyées avec jointure externe vers le compte visé | 4 |
+| [`23-nom-affichage.sql`](23-nom-affichage.sql) | Modification du nom d'affichage : seul `NOT NULL` est imposé par la base (la longueur et le nom vide sont refusés par le code), comptes techniques de rôle `systeme`, accents et emoji, nom relu par les listes d'amis sans copie | 8 |
 
 ## Exécution
 

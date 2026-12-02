@@ -33,6 +33,8 @@ public class DomaineCompteTest : BaseTest<DomaineCompte>
 
     private Fake<IGestionnaireRequete<ConfirmerCourrielReponse, ConfirmerCourrielRequete>> _gestionnaireConfirmerCourriel = null!;
 
+    private Fake<IGestionnaireRequete<ModifierNomAffichageReponse, ModifierNomAffichageRequete>> _gestionnaireModifierNomAffichage = null!;
+
     private Fake<IGestionnaireRequete<ModifierPhotoReponse, ModifierPhotoRequete>> _gestionnaireModifierPhoto = null!;
 
     private Fake<IGestionnaireRequete<PhotoDto?, ObtenirPhotoRequete>> _gestionnaireObtenirPhoto = null!;
@@ -45,6 +47,7 @@ public class DomaineCompteTest : BaseTest<DomaineCompte>
     {
         base.InitialiserDependence();
         _gestionnaireVerifierConnexion = CreerFausse<IGestionnaireRequete<StatutVerificationConnexion, VerifierConnexionRequete>>();
+        _gestionnaireModifierNomAffichage = CreerFausse<IGestionnaireRequete<ModifierNomAffichageReponse, ModifierNomAffichageRequete>>();
         _gestionnaireModifierPhoto = CreerFausse<IGestionnaireRequete<ModifierPhotoReponse, ModifierPhotoRequete>>();
         _gestionnaireObtenirPhoto = CreerFausse<IGestionnaireRequete<PhotoDto?, ObtenirPhotoRequete>>();
         _gestionnaireRetirerPhoto = CreerFausse<IGestionnaireRequete<RetirerPhotoReponse, RetirerPhotoRequete>>();
@@ -164,6 +167,24 @@ public class DomaineCompteTest : BaseTest<DomaineCompte>
 
         // Assert
         _gestionnaireObtenirProfil.CallsTo(g => g.TraiterAsync(A<ObtenirProfilRequete>._))
+            .MustHaveHappenedOnceExactly();
+        result.Should().BeSameAs(reponseAttendue);
+    }
+
+    [Fact]
+    public async Task ModifierNomAffichageAsync_EnToutTemps_DeleguerAuGestionnaireEtRetournerSaReponse()
+    {
+        // Arrange
+        var requete = CreerFixture<ModifierNomAffichageRequete>();
+        var reponseAttendue = CreerFixture<ModifierNomAffichageReponse>();
+        _gestionnaireModifierNomAffichage.CallsTo(g => g.TraiterAsync(requete))
+            .Returns(reponseAttendue);
+
+        // Act
+        var result = await InstanceTest.ModifierNomAffichageAsync(requete);
+
+        // Assert
+        _gestionnaireModifierNomAffichage.CallsTo(g => g.TraiterAsync(A<ModifierNomAffichageRequete>._))
             .MustHaveHappenedOnceExactly();
         result.Should().BeSameAs(reponseAttendue);
     }
