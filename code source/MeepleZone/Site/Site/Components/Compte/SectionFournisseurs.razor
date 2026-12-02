@@ -1,10 +1,12 @@
 @using MeepleZone.Domaines.Compte
+@using MeepleZone.Domaines.Compte.Contrats.Enums
 @using MeepleZone.Domaines.Compte.Contrats.Modeles
 @using MeepleZone.Site.Authentification.Liaison
 @using MeepleZone.Site.Authentification.PhotoConnexion
 @using Microsoft.Extensions.Logging
 @inject IDomaineCompte Domaine
 @inject IDialogService DialogService
+@inject ISnackbar Snackbar
 @inject NavigationManager Navigation
 @inject ILogger<SectionFournisseurs> Journal
 
@@ -51,6 +53,15 @@
                                        aria-label="@($"Utiliser la photo de ce fournisseur : {lie.Courriel ?? lie.Fournisseur}")"
                                        OnClick="() => UtiliserPhoto(lie)" />
                     </MudTooltip>
+                    @* La dernière connexion ne se retire pas : sans elle, le compte serait inaccessible (le domaine le refuse aussi). *@
+                    @if (lies.Count > 1)
+                    {
+                        <MudTooltip Text="Retirer cette connexion">
+                            <MudIconButton Icon="@Icons.Material.Filled.LinkOff" Color="Color.Primary" Disabled="enCours"
+                                           aria-label="@($"Retirer cette connexion : {lie.Courriel ?? lie.Fournisseur}")"
+                                           OnClick="() => RetirerAsync(lie)" />
+                        </MudTooltip>
+                    }
                 </div>
             }
         </div>
@@ -68,6 +79,7 @@
 
     private IReadOnlyList<ConnexionDto>? lies;
     private string? erreur;
+    private bool enCours;
 
     /// <summary>Issue d'une tentative de liaison, lue dans l'adresse (« ?liaison=reussie »).</summary>
     [Parameter, SupplyParameterFromQuery(Name = ResultatLiaisonExtensions.Parametre)]
@@ -91,6 +103,63 @@
         {
             // Navigation complète : le défi OAuth quitte le site.
             Navigation.NavigateTo(GestionPhotoConnexion.Adresse(fournisseur.Nom, connexion.Id), forceLoad: true);
+        }
+    }
+
+    private async Task RetirerAsync(ConnexionDto connexion)
+    {
+        var nom = connexion.Courriel ?? connexion.Fournisseur;
+        var confirme = await DialogService.ShowMessageBoxAsync(
+            title: "Retirer cette connexion?",
+            message: $"Vous ne pourrez plus vous connecter avec {connexion.Fournisseur} ({nom}), à moins de l'associer de nouveau. "
+                + "Votre compte, votre courriel et votre photo ne changent pas. "
+                + "Si vous êtes connecté avec cette connexion, votre session reste ouverte jusqu'à la déconnexion.",
+            yesText: "Retirer",
+            cancelText: "Annuler");
+
+        if (confirme != true)
+        {
+            return;
+        }
+
+        enCours = true;
+
+        try
+        {
+            var reponse = await Domaine.RetirerConnexionAsync(new RetirerConnexionRequete(connexion.Id));
+
+            switch (reponse.Statut)
+            {
+                case StatutRetraitConnexion.Retiree:
+                    lies = await Domaine.ListerConnexionsAsync(new ListerConnexionsRequete());
+                    Snackbar.Add("La connexion a été retirée.", Severity.Success);
+                    break;
+
+                case StatutRetraitConnexion.DerniereConnexion:
+                    Snackbar.Add("Votre dernière connexion ne peut pas être retirée : elle vous permet d'accéder à votre compte.", Severity.Error);
+                    break;
+
+                case StatutRetraitConnexion.ConnexionIntrouvable:
+                    // Déjà retirée, par exemple depuis un autre onglet : la liste est relue.
+                    lies = await Domaine.ListerConnexionsAsync(new ListerConnexionsRequete());
+                    Snackbar.Add("Cette connexion n'existe plus.", Severity.Info);
+                    break;
+
+                // Deux retraits simultanés : réessayer suffit.
+                case StatutRetraitConnexion.Conflit:
+                default:
+                    Snackbar.Add("La connexion n'a pas pu être retirée. Réessayez.", Severity.Error);
+                    break;
+            }
+        }
+        catch (Exception exception)
+        {
+            Journal.LogError(exception, "Retrait d'une connexion impossible.");
+            Snackbar.Add("La connexion n'a pas pu être retirée. Réessayez dans un instant.", Severity.Error);
+        }
+        finally
+        {
+            enCours = false;
         }
     }
 
