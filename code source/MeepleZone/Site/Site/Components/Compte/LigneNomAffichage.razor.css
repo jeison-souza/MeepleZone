@@ -1,0 +1,21 @@
+/* Photo, puis nom, puis le crayon à droite. */
+.mz-nom-ligne {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.mz-nom-texte {
+    flex: 1;
+    min-width: 0;
+}
+
+.mz-nom-ligne ::deep .mz-nom-valeur {
+    overflow-wrap: anywhere;
+}
+
+.mz-nom-actions {
+    display: flex;
+    align-items: center;
+    margin-left: auto;
+}

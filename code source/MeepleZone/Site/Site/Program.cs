@@ -3,6 +3,7 @@ using MeepleZone.Domaines.Collection.Extensions;
 using MeepleZone.Domaines.Compte;
 using MeepleZone.Domaines.Compte.Extensions;
 using MeepleZone.Site.Authentification;
+using MeepleZone.Site.Authentification.Actualisation;
 using MeepleZone.Site.Authentification.Extensions;
 using MeepleZone.Site.Authentification.Liaison;
 using MeepleZone.Site.Authentification.PhotoConnexion;
@@ -180,6 +181,10 @@ app.MapGet("/liaison/{fournisseur}", (string fournisseur) =>
 // Photo d'une connexion liée, demandée depuis le profil : seul le retour vérifie que la connexion est celle de la session.
 app.MapGet(GestionPhotoConnexion.Route, (string fournisseur, Guid connexionId, IDomaineCompte domaine) =>
         GestionPhotoConnexion.Demander(fournisseur, connexionId, domaine))
+    .RequireAuthorization();
+
+// Refait le cookie avec le nom et le courriel actuels de la base (appelée après un changement de nom).
+app.MapGet(GestionActualisationIdentite.Route, (HttpContext http, IDomaineCompte domaine) => GestionActualisationIdentite.Traiter(http, domaine))
     .RequireAuthorization();
 
 // Suppression du compte : le paramètre de formulaire fait valider le jeton antiforgery; le code d'amitié tapé est revérifié ici.
