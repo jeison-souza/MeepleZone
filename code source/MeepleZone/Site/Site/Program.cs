@@ -38,10 +38,12 @@ builder.Services.AddMudServices();
 // Version inscrite à la compilation, lue par la route /version et par le pied du menu latéral.
 builder.Services.AddSingleton(InformationsVersion.Lire(typeof(Program).Assembly));
 
-// Production : proxy inverse (en-têtes transmis) et clés de protection des données conservées entre les redémarrages.
+// Production : proxy inverse (en-têtes transmis), clés de protection des données conservées entre les redémarrages et
+// cookie antiforgery réservé au HTTPS.
 builder.Services
     .ConfigurerEnTetesTransmis(builder.Configuration)
-    .ConfigurerProtectionDonnees(builder.Configuration);
+    .ConfigurerProtectionDonnees(builder.Configuration)
+    .ConfigurerAntiforgery();
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents()

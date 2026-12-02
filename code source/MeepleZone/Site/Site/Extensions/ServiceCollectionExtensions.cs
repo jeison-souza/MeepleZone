@@ -6,6 +6,7 @@ using MeepleZone.Systeme.Courriel.Contrats;
 using MeepleZone.Systeme.Courriel.Extensions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -132,6 +133,18 @@ public static class ServiceCollectionExtensions
                 options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(reseau));
             }
         });
+
+        return services;
+    }
+
+    /// <summary>
+    /// Ajoute l'attribut <c>Secure</c> au cookie antiforgery dès que la requête est en HTTPS (en production, grâce aux
+    /// en-têtes transmis par le proxy inverse). Le framework ne l'ajoute pas par défaut. En développement sur HTTP, le
+    /// cookie reste sans l'attribut et les formulaires continuent de fonctionner.
+    /// </summary>
+    public static IServiceCollection ConfigurerAntiforgery(this IServiceCollection services)
+    {
+        services.AddAntiforgery(options => options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest);
 
         return services;
     }
