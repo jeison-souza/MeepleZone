@@ -29,6 +29,7 @@ Les tests unitaires du projet n'utilisent pas de base de données ([ADR 0008](..
 | [`21-photo-profil.sql`](21-photo-profil.sql) | Photo de profil ([ADR 0019](../adr/0019-photo-de-profil.md)) : contraintes de la table `annexe`, ordre des écritures du remplacement et du retrait, lecture limitée aux annexes qui sont une photo, liens entre deux personnes, suppression refusée d'un compte qui a encore une annexe | 14 |
 | [`22-photo-amities.sql`](22-photo-amities.sql) | Requêtes du dépôt des amitiés qui lisent la photo : amis, demandes reçues, demandes envoyées avec jointure externe vers le compte visé | 4 |
 | [`23-nom-affichage.sql`](23-nom-affichage.sql) | Modification du nom d'affichage : seul `NOT NULL` est imposé par la base (la longueur et le nom vide sont refusés par le code), comptes techniques de rôle `systeme`, accents et emoji, nom relu par les listes d'amis sans copie | 8 |
+| [`24-retrait-connexion.sql`](24-retrait-connexion.sql) | Retrait d'une connexion externe ([ADR 0004](../adr/0004-liaison-comptes-fournisseurs.md)) : seule la connexion du compte visé est supprimée, le compte et sa photo restent, la connexion peut être liée de nouveau, la suppression du compte retire encore ses connexions; deux retraits simultanés à essayer à la main | 7 |
 
 ## Exécution
 

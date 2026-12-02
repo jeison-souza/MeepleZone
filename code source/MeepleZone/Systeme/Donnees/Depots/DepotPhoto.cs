@@ -8,6 +8,7 @@ using System;
 using System.Data;
 using System.Linq;
 using System.Threading.Tasks;
+using static MeepleZone.Systeme.Donnees.Depots.ErreursPostgres;
 
 namespace MeepleZone.Systeme.Donnees.Depots;
 
@@ -132,22 +133,5 @@ public class DepotPhoto(IDbContextFactory<MeepleZoneContexte> fabrique) : IDepot
             .Where(a => a.Id == photoId && contexte.Utilisateurs.Any(u => u.PhotoId == a.Id))
             .Select(a => new PhotoLue(a.Contenu, a.TypeMime))
             .FirstOrDefaultAsync();
-    }
-
-    private static bool EstUneEcritureConcurrente(Exception ex)
-    {
-        return ex is DbUpdateConcurrencyException
-            || TrouverErreur(ex) is { SqlState: PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.DeadlockDetected };
-    }
-
-    // EF Core enveloppe les erreurs passagères : l'erreur de PostgreSQL peut être profonde.
-    private static PostgresException? TrouverErreur(Exception? ex)
-    {
-        while (ex != null && ex is not PostgresException)
-        {
-            ex = ex.InnerException;
-        }
-
-        return ex as PostgresException;
     }
 }

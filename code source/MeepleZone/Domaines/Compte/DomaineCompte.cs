@@ -19,6 +19,7 @@ public class DomaineCompte(
     IGestionnaireRequete<PhotoDto?, ObtenirPhotoRequete> gestionnaireObtenirPhoto,
     IGestionnaireRequete<ProfilDto?, ObtenirProfilRequete> gestionnaireObtenirProfil,
     IGestionnaireRequete<RegenererCodeAmitieReponse, RegenererCodeAmitieRequete> gestionnaireRegenererCodeAmitie,
+    IGestionnaireRequete<RetirerConnexionReponse, RetirerConnexionRequete> gestionnaireRetirerConnexion,
     IGestionnaireRequete<RetirerPhotoReponse, RetirerPhotoRequete> gestionnaireRetirerPhoto,
     IGestionnaireRequete<SupprimerCompteReponse, SupprimerCompteRequete> gestionnaireSupprimerCompte,
     IGestionnaireRequete<StatutVerificationConnexion, VerifierConnexionRequete> gestionnaireVerifierConnexion)
@@ -49,6 +50,8 @@ public class DomaineCompte(
     private readonly IGestionnaireRequete<ModifierPhotoReponse, ModifierPhotoRequete> _gestionnaireModifierPhoto = gestionnaireModifierPhoto;
 
     private readonly IGestionnaireRequete<PhotoDto?, ObtenirPhotoRequete> _gestionnaireObtenirPhoto = gestionnaireObtenirPhoto;
+
+    private readonly IGestionnaireRequete<RetirerConnexionReponse, RetirerConnexionRequete> _gestionnaireRetirerConnexion = gestionnaireRetirerConnexion;
 
     private readonly IGestionnaireRequete<RetirerPhotoReponse, RetirerPhotoRequete> _gestionnaireRetirerPhoto = gestionnaireRetirerPhoto;
 
@@ -117,6 +120,11 @@ public class DomaineCompte(
     public Task<RegenererCodeAmitieReponse> RegenererCodeAmitieAsync(RegenererCodeAmitieRequete requete)
     {
         return _gestionnaireRegenererCodeAmitie.TraiterAsync(requete);
+    }
+
+    public Task<RetirerConnexionReponse> RetirerConnexionAsync(RetirerConnexionRequete requete)
+    {
+        return _gestionnaireRetirerConnexion.TraiterAsync(requete);
     }
 
     public Task<SupprimerCompteReponse> SupprimerCompteAsync(SupprimerCompteRequete requete)

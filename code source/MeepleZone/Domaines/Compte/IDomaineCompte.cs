@@ -33,6 +33,8 @@ public interface IDomaineCompte
 
     Task<RetirerPhotoReponse> RetirerPhotoAsync(RetirerPhotoRequete requete);
 
+    Task<RetirerConnexionReponse> RetirerConnexionAsync(RetirerConnexionRequete requete);
+
     Task<SupprimerCompteReponse> SupprimerCompteAsync(SupprimerCompteRequete requete);
 
     Task<StatutVerificationConnexion> VerifierConnexionAsync(VerifierConnexionRequete requete);

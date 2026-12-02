@@ -39,6 +39,8 @@ public class DomaineCompteTest : BaseTest<DomaineCompte>
 
     private Fake<IGestionnaireRequete<PhotoDto?, ObtenirPhotoRequete>> _gestionnaireObtenirPhoto = null!;
 
+    private Fake<IGestionnaireRequete<RetirerConnexionReponse, RetirerConnexionRequete>> _gestionnaireRetirerConnexion = null!;
+
     private Fake<IGestionnaireRequete<RetirerPhotoReponse, RetirerPhotoRequete>> _gestionnaireRetirerPhoto = null!;
 
     private Fake<IGestionnaireRequete<StatutVerificationConnexion, VerifierConnexionRequete>> _gestionnaireVerifierConnexion = null!;
@@ -50,6 +52,7 @@ public class DomaineCompteTest : BaseTest<DomaineCompte>
         _gestionnaireModifierNomAffichage = CreerFausse<IGestionnaireRequete<ModifierNomAffichageReponse, ModifierNomAffichageRequete>>();
         _gestionnaireModifierPhoto = CreerFausse<IGestionnaireRequete<ModifierPhotoReponse, ModifierPhotoRequete>>();
         _gestionnaireObtenirPhoto = CreerFausse<IGestionnaireRequete<PhotoDto?, ObtenirPhotoRequete>>();
+        _gestionnaireRetirerConnexion = CreerFausse<IGestionnaireRequete<RetirerConnexionReponse, RetirerConnexionRequete>>();
         _gestionnaireRetirerPhoto = CreerFausse<IGestionnaireRequete<RetirerPhotoReponse, RetirerPhotoRequete>>();
         _gestionnaireConfirmerCourriel = CreerFausse<IGestionnaireRequete<ConfirmerCourrielReponse, ConfirmerCourrielRequete>>();
         _gestionnaireDemanderVerification = CreerFausse<IGestionnaireRequete<DemanderVerificationCourrielReponse, DemanderVerificationCourrielRequete>>();
@@ -167,6 +170,24 @@ public class DomaineCompteTest : BaseTest<DomaineCompte>
 
         // Assert
         _gestionnaireObtenirProfil.CallsTo(g => g.TraiterAsync(A<ObtenirProfilRequete>._))
+            .MustHaveHappenedOnceExactly();
+        result.Should().BeSameAs(reponseAttendue);
+    }
+
+    [Fact]
+    public async Task RetirerConnexionAsync_EnToutTemps_DeleguerAuGestionnaireEtRetournerSaReponse()
+    {
+        // Arrange
+        var requete = CreerFixture<RetirerConnexionRequete>();
+        var reponseAttendue = CreerFixture<RetirerConnexionReponse>();
+        _gestionnaireRetirerConnexion.CallsTo(g => g.TraiterAsync(requete))
+            .Returns(reponseAttendue);
+
+        // Act
+        var result = await InstanceTest.RetirerConnexionAsync(requete);
+
+        // Assert
+        _gestionnaireRetirerConnexion.CallsTo(g => g.TraiterAsync(A<RetirerConnexionRequete>._))
             .MustHaveHappenedOnceExactly();
         result.Should().BeSameAs(reponseAttendue);
     }

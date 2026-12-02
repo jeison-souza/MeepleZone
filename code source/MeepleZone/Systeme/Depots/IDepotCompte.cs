@@ -31,6 +31,12 @@ public interface IDepotCompte
 
     Task<ResultatModificationVisibilite> ModifierVisibiliteAsync(Guid utilisateurId, string visibilite);
 
+    /// <summary>
+    /// Retire une connexion externe du compte, à condition qu'elle lui appartienne et qu'elle ne soit pas la dernière.
+    /// Une connexion inexistante ou d'un autre compte donne le même résultat.
+    /// </summary>
+    Task<ResultatRetraitIdentite> RetirerIdentiteAsync(Guid utilisateurId, Guid identiteId);
+
     Task<ResultatSuppressionCompte> SupprimerCompteAsync(Guid utilisateurId, Guid compteSupprimeId);
 
     Task<IdentiteExterne?> TrouverIdentiteAsync(string fournisseur, string identifiant);
