@@ -13,6 +13,7 @@ public class DomaineCompte(
     IGestionnaireRequete<GererConnexionReponse, GererConnexionRequete> gestionnaireGererConnexion,
     IGestionnaireRequete<IReadOnlyList<ConnexionDto>, ListerConnexionsRequete> gestionnaireListerConnexions,
     IGestionnaireRequete<LierFournisseurReponse, LierFournisseurRequete> gestionnaireLierFournisseur,
+    IGestionnaireRequete<ModifierNomAffichageReponse, ModifierNomAffichageRequete> gestionnaireModifierNomAffichage,
     IGestionnaireRequete<ModifierPhotoReponse, ModifierPhotoRequete> gestionnaireModifierPhoto,
     IGestionnaireRequete<ModifierVisibiliteReponse, ModifierVisibiliteRequete> gestionnaireModifierVisibilite,
     IGestionnaireRequete<PhotoDto?, ObtenirPhotoRequete> gestionnaireObtenirPhoto,
@@ -34,6 +35,8 @@ public class DomaineCompte(
     private readonly IGestionnaireRequete<IReadOnlyList<ConnexionDto>, ListerConnexionsRequete> _gestionnaireListerConnexions = gestionnaireListerConnexions;
 
     private readonly IGestionnaireRequete<LierFournisseurReponse, LierFournisseurRequete> _gestionnaireLierFournisseur = gestionnaireLierFournisseur;
+
+    private readonly IGestionnaireRequete<ModifierNomAffichageReponse, ModifierNomAffichageRequete> _gestionnaireModifierNomAffichage = gestionnaireModifierNomAffichage;
 
     private readonly IGestionnaireRequete<ModifierVisibiliteReponse, ModifierVisibiliteRequete> _gestionnaireModifierVisibilite = gestionnaireModifierVisibilite;
 
@@ -94,6 +97,11 @@ public class DomaineCompte(
     public Task<IReadOnlyList<ConnexionDto>> ListerConnexionsAsync(ListerConnexionsRequete requete)
     {
         return _gestionnaireListerConnexions.TraiterAsync(requete);
+    }
+
+    public Task<ModifierNomAffichageReponse> ModifierNomAffichageAsync(ModifierNomAffichageRequete requete)
+    {
+        return _gestionnaireModifierNomAffichage.TraiterAsync(requete);
     }
 
     public Task<ModifierVisibiliteReponse> ModifierVisibiliteAsync(ModifierVisibiliteRequete requete)

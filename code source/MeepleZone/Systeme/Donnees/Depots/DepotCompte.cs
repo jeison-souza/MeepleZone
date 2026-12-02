@@ -144,6 +144,35 @@ public class DepotCompte(IDbContextFactory<MeepleZoneContexte> fabrique) : IDepo
         }
     }
 
+    public async Task<ResultatModificationNomAffichage> ModifierNomAffichageAsync(Guid utilisateurId, string nomAffichage)
+    {
+        await using var contexte = await _fabrique.CreateDbContextAsync();
+
+        var utilisateur = await contexte.Utilisateurs.FirstOrDefaultAsync(u => u.Id == utilisateurId);
+        if (utilisateur == null)
+        {
+            return ResultatModificationNomAffichage.Introuvable;
+        }
+
+        if (utilisateur.Role == Roles.Systeme)
+        {
+            return ResultatModificationNomAffichage.CompteProtege;
+        }
+
+        utilisateur.NomAffichage = nomAffichage;
+
+        try
+        {
+            await contexte.SaveChangesAsync();
+            return ResultatModificationNomAffichage.Modifie;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Le compte a été supprimé entre la lecture et l'enregistrement.
+            return ResultatModificationNomAffichage.Introuvable;
+        }
+    }
+
     public async Task<ResultatModificationVisibilite> ModifierVisibiliteAsync(Guid utilisateurId, string visibilite)
     {
         await using var contexte = await _fabrique.CreateDbContextAsync();

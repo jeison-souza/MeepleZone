@@ -59,6 +59,32 @@ public class GestionnaireRequeteGererConnexionTest : BaseTest<GestionnaireRequet
     }
 
     [Fact]
+    public async Task TraiterAsync_QuandIdentiteExterneExisteEtLeFournisseurDonneUnAutreNom_ConserverLeNomEnregistreDeLUtilisateur()
+    {
+        // Arrange : la personne a modifié son nom d'affichage; une reconnexion ne le remplace pas.
+        var requete = CreerFixture<GererConnexionRequete>() with { NomAffichage = "Nom du fournisseur" };
+        var identiteExterne = CreerFixture<IdentiteExterne>();
+        var utilisateur = CreerFixture<Utilisateur>();
+        utilisateur.NomAffichage = "Nom choisi par la personne";
+        _depotCompte
+            .CallsTo(x => x.TrouverIdentiteAsync(requete.Fournisseur, requete.IdentifiantCompteExterne))
+            .Returns(identiteExterne);
+        _depotCompte
+            .CallsTo(x => x.MettreAJourConnexionAsync(identiteExterne))
+            .Returns(Task.CompletedTask);
+        _depotCompte
+            .CallsTo(x => x.TrouverUtilisateurAsync(identiteExterne.UtilisateurId))
+            .Returns(utilisateur);
+
+        // Act
+        var result = await InstanceTest.TraiterAsync(requete);
+
+        // Assert
+        result.Utilisateur!.NomAffichage.Should().Be("Nom choisi par la personne");
+        utilisateur.NomAffichage.Should().Be("Nom choisi par la personne");
+    }
+
+    [Fact]
     public async Task TraiterAsync_QuandIdentiteExterneExisteEtUtilisateurNeExistePas_LancerInvalidOperationException()
     {
         // Arrange
