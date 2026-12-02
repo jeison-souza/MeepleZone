@@ -47,15 +47,18 @@ hidden: false
 - [ ] Article de blogue du Jalon 4 (#52)
 - [ ] Transcriptions sélectionnées (#68)
 - [ ] Bilan des problèmes (#69)
-- [ ] Should : choix des jeux pour une soirée
-- [ ] Could : planificateur de soirées, statistiques
+- [x] Profil : photo (téléversée ou reprise du fournisseur), nom d'affichage et retrait d'une connexion
 
 ### Après le cours (Jalon 5)
+- [ ] Planificateur de soirées, calendrier de disponibilité et choix des jeux (#28, #43 à #45)
+- [ ] Statistiques
+- [ ] Intégration avec BoardGameGeek (#215)
+- [ ] Courriels des amitiés : avis d'une nouvelle demande et invitation d'une personne sans compte (#220)
+- [ ] Cohérence visuelle et pages d'information (#142)
 - [ ] Lenteur des écritures PostgreSQL : rétablir `synchronous_commit` (#168)
-- [ ] Courriels des amitiés : avis d'une nouvelle demande et invitation d'une personne sans compte
 
 ## 📅 Entrevues
-- [ ] Mi-parcours : 09/11
+- [ ] Mi-parcours : 20/11
 - [ ] Finale : 14/12
 
 ## 💡 Idées / Rappels
