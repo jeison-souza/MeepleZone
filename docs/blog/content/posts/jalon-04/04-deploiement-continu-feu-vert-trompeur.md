@@ -4,6 +4,7 @@ date: 2026-11-30
 draft: false
 tags: ["Jalon 4", "CI/CD", "Production", "GitHub Actions"]
 categories: ["Carnet de route"]
+aliases: ["/posts/jalon-04/02-deploiement-continu-feu-vert-trompeur/"]
 ---
 
 Depuis le 25 novembre, un envoi sur la branche principale lance les tests, publie l'image Docker et redéploie le site. La mise au point a produit quelques surprises. Elles ont un point commun : un voyant vert, ou une réponse normale, qui ne disait pas ce qu'on croyait.
