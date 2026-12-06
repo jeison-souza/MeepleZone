@@ -1,4 +1,5 @@
 @using MeepleZone.Domaines.Amitie
+@using MeepleZone.Domaines.Amitie.Contrats.Enums
 @using MeepleZone.Domaines.Amitie.Contrats.Modeles
 @using MeepleZone.Domaines.Compte
 @using MeepleZone.Domaines.Compte.Contrats.Modeles
@@ -11,27 +12,49 @@
 @inject IJSRuntime Navigateur
 @inject ILogger<DialogueAjoutAmi> Journal
 
-@* Demande d'amitié par code ou par courriel (une saisie qui contient un arobas est un courriel). La fenêtre reste ouverte
-   tant que la demande n'est pas partie, pour corriger la saisie. *@
+@* Demande d'amitié par code ou par courriel, chacun avec son champ et son bouton. La fenêtre reste ouverte tant que la
+   demande n'est pas partie, pour corriger la saisie. L'invitation à MeepleZone n'est proposée que pour un courriel. *@
 <MudDialog>
     <TitleContent>
         <MudText Typo="Typo.h6">Ajouter un ami</MudText>
     </TitleContent>
     <DialogContent>
-        <MudTextField T="string" @bind-Value="saisie" Label="Code d'amitié ou courriel de la personne"
-                      Placeholder="AB3K-9XQ2" Variant="Variant.Outlined" Immediate="true" AutoFocus="true" MaxLength="254"
-                      OnKeyDown="SurToucheAsync" />
+        <div class="d-flex align-center gap-2">
+            <MudTextField T="string" @bind-Value="saisieCode" Label="Code d'amitié" Placeholder="AB3K-9XQ2"
+                          Variant="Variant.Outlined" Immediate="true" AutoFocus="true" MaxLength="20" Class="flex-grow-1"
+                          OnKeyDown="SurToucheCodeAsync" />
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" aria-label="Envoyer la demande par code"
+                       Disabled="!PeutEnvoyer(saisieCode)" OnClick="EnvoyerParCodeAsync">
+                Envoyer
+            </MudButton>
+        </div>
 
-        @if (ParCourriel)
+        @if (messageCode is not null)
         {
-            <MudText Typo="Typo.caption">
-                Une demande par courriel n'est visible qu'une fois ce courriel vérifié dans MeepleZone.
-            </MudText>
+            <MudAlert Severity="messageCode.Gravite" Variant="Variant.Outlined" Class="mt-2">@messageCode.Texte</MudAlert>
         }
 
-        @if (message is not null)
+        <MudDivider Class="my-4" />
+
+        <div class="d-flex align-center gap-2">
+            <MudTextField T="string" @bind-Value="saisieCourriel" Label="Courriel de la personne"
+                          InputType="InputType.Email" Variant="Variant.Outlined" Immediate="true" MaxLength="254"
+                          Class="flex-grow-1" OnKeyDown="SurToucheCourrielAsync" />
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" aria-label="Envoyer la demande par courriel"
+                       Disabled="!PeutEnvoyer(saisieCourriel)" OnClick="EnvoyerParCourrielAsync">
+                Envoyer
+            </MudButton>
+        </div>
+
+        <MudSwitch T="bool" @bind-Value="inviter" Color="Color.Primary" Class="mt-2"
+                   Label="Inviter à MeepleZone si cette personne n'a pas de compte" />
+        <MudText Typo="Typo.caption" HtmlTag="p">
+            Une demande par courriel n'est visible qu'une fois ce courriel vérifié dans MeepleZone.
+        </MudText>
+
+        @if (messageCourriel is not null)
         {
-            <MudAlert Severity="message.Gravite" Variant="Variant.Outlined" Class="mt-2">@message.Texte</MudAlert>
+            <MudAlert Severity="messageCourriel.Gravite" Variant="Variant.Outlined" Class="mt-2">@messageCourriel.Texte</MudAlert>
         }
 
         @if (monCode is not null)
@@ -47,25 +70,22 @@
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="Annuler">Fermer</MudButton>
-        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="!PeutEnvoyer" OnClick="EnvoyerAsync">
-            Envoyer
-        </MudButton>
     </DialogActions>
 </MudDialog>
 
 @code {
-    private string? saisie;
+    private string? saisieCode;
+    private string? saisieCourriel;
+    private bool inviter;
     private string? monCode;
-    private MessageEnvoiDemande? message;
+    private MessageEnvoiDemande? messageCode;
+    private MessageEnvoiDemande? messageCourriel;
     private bool enCours;
 
     [CascadingParameter]
     private IMudDialogInstance MudDialog { get; set; } = default!;
 
-    private bool PeutEnvoyer => !enCours && !string.IsNullOrWhiteSpace(saisie);
-
-    // Un code d'amitié ne contient jamais d'arobas.
-    private bool ParCourriel => saisie?.Contains('@') == true;
+    private bool PeutEnvoyer(string? saisie) => !enCours && !string.IsNullOrWhiteSpace(saisie);
 
     protected override async Task OnInitializedAsync()
     {
@@ -81,46 +101,71 @@
         }
     }
 
-    private async Task SurToucheAsync(KeyboardEventArgs evenement)
+    private async Task SurToucheCodeAsync(KeyboardEventArgs evenement)
     {
         if (evenement.Key == "Enter")
         {
-            await EnvoyerAsync();
+            await EnvoyerParCodeAsync();
         }
     }
 
-    private async Task EnvoyerAsync()
+    private async Task SurToucheCourrielAsync(KeyboardEventArgs evenement)
     {
-        if (!PeutEnvoyer)
+        if (evenement.Key == "Enter")
+        {
+            await EnvoyerParCourrielAsync();
+        }
+    }
+
+    private async Task EnvoyerParCodeAsync()
+    {
+        if (!PeutEnvoyer(saisieCode))
         {
             return;
         }
 
+        messageCode = await EnvoyerAsync(
+            async () => (await Domaine.EnvoyerDemandeParCodeAsync(new EnvoyerDemandeParCodeRequete(saisieCode!))).Statut,
+            parCourriel: false);
+    }
+
+    private async Task EnvoyerParCourrielAsync()
+    {
+        if (!PeutEnvoyer(saisieCourriel))
+        {
+            return;
+        }
+
+        var requete = new EnvoyerDemandeParCourrielRequete(saisieCourriel!, inviter);
+        messageCourriel = await EnvoyerAsync(
+            async () => (await Domaine.EnvoyerDemandeParCourrielAsync(requete)).Statut,
+            parCourriel: true);
+    }
+
+    // Ferme la fenêtre quand la demande est partie; sinon, rend le message à afficher sous le champ utilisé.
+    private async Task<MessageEnvoiDemande?> EnvoyerAsync(Func<Task<StatutEnvoiDemande>> envoi, bool parCourriel)
+    {
         enCours = true;
-        message = null;
+        messageCode = null;
+        messageCourriel = null;
 
         try
         {
-            var parCourriel = ParCourriel;
-            var reponse = parCourriel
-                ? await Domaine.EnvoyerDemandeParCourrielAsync(new EnvoyerDemandeParCourrielRequete(saisie!))
-                : await Domaine.EnvoyerDemandeParCodeAsync(new EnvoyerDemandeParCodeRequete(saisie!));
-            var resultat = MessageEnvoiDemande.Pour(reponse.Statut, parCourriel);
+            var resultat = MessageEnvoiDemande.Pour(await envoi(), parCourriel);
 
-            if (resultat.Reussi)
+            if (!resultat.Reussi)
             {
-                Snackbar.Add(resultat.Texte, resultat.Gravite);
-                MudDialog.Close(DialogResult.Ok(true));
+                return resultat;
             }
-            else
-            {
-                message = resultat;
-            }
+
+            Snackbar.Add(resultat.Texte, resultat.Gravite);
+            MudDialog.Close(DialogResult.Ok(true));
+            return null;
         }
         catch (Exception exception)
         {
             Journal.LogError(exception, "Envoi d'une demande d'amitié impossible.");
-            message = new MessageEnvoiDemande("La demande n'a pas pu être envoyée. Réessayez dans un instant.", Severity.Error, false);
+            return new MessageEnvoiDemande("La demande n'a pas pu être envoyée. Réessayez dans un instant.", Severity.Error, false);
         }
         finally
         {
