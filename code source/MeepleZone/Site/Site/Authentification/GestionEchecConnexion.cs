@@ -75,7 +75,8 @@ public static class GestionEchecConnexion
             url += $"&fournisseur={fournisseur.Nom}";
         }
 
-        var retour = UrlRetour.Valider(context.Properties?.RedirectUri);
+        // Sans propriétés (cas d'une exception levée par le site), l'exception porte l'adresse demandée.
+        var retour = UrlRetour.Valider(context.Properties?.RedirectUri ?? (context.Failure as CompteProbableException)?.Retour);
 
         if (retour != UrlRetour.Defaut)
         {

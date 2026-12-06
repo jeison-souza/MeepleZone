@@ -55,7 +55,7 @@ public static class GestionConnexionCompte
 
                 break;
             case StatutConnexion.CompteProbable:
-                throw new CompteProbableException();
+                throw new CompteProbableException(context.Properties.RedirectUri);
             default:
                 throw new InvalidOperationException("Réponse de connexion inattendue.");
         }
