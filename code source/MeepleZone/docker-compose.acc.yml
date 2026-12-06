@@ -6,7 +6,13 @@ services:
     # Image publiée par le pipeline à chaque push sur main. La production reçoit la même image, promue par un workflow à approbation.
     image: ghcr.io/jeison-souza/meeplezone:acc
     container_name: MeepleZone-Acc
+    restart: unless-stopped
+    hostname: meeplezone-acc
+    domainname: local
+    # L'étiquette acc change à chaque publication : toujours vérifier l'image distante au démarrage.
+    pull_policy: always
     environment:
+      TZ: America/Toronto
       # Mêmes inscriptions d'application que la production (les adresses de retour de l'ACC y sont ajoutées).
       Authentication__Microsoft__ClientId: ${MICROSOFT_CLIENT_ID:?Définir MICROSOFT_CLIENT_ID dans .env.acc}
       Authentication__Microsoft__ClientSecret: ${MICROSOFT_CLIENT_SECRET:?Définir MICROSOFT_CLIENT_SECRET dans .env.acc}
@@ -30,10 +36,9 @@ services:
       - ${DOCKERDIR:?Définir DOCKERDIR dans .env.acc}/MeepleZone-Acc/Certificats/ca.crt:/certificats/ca.crt:ro
       # Dossier distinct de celui de la production : les clés de protection des données ne se partagent pas entre environnements.
       - ${DOCKERDIR:?Définir DOCKERDIR dans .env.acc}/MeepleZone-Acc/Cles:/cles
+    ports:
+      - "8080:8080"
     security_opt:
       - no-new-privileges:true
     cap_drop:
       - ALL
-    ports:
-      - "8080:8080"
-    restart: unless-stopped
