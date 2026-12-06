@@ -5,7 +5,7 @@
 
 <MudContainer MaxWidth="MaxWidth.Medium" Class="my-8 mz-legal">
     <MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">Politique de confidentialité</MudText>
-    <MudText Typo="Typo.body2" Class="mb-6">Dernière mise à jour : 30 novembre 2026</MudText>
+    <MudText Typo="Typo.body2" Class="mb-6">Dernière mise à jour : 5 décembre 2026</MudText>
 
     <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="mb-6">
         MeepleZone est une application en cours de développement, réalisée dans le cadre d'un projet de cours.
@@ -44,12 +44,21 @@
         <li>son choix de partage de la collection.</li>
     </ul>
 
+    <MudText Typo="Typo.h6" HtmlTag="h3" GutterBottom="true">Personnes sans compte</MudText>
+    <MudText Typo="Typo.body1" Class="mb-4">
+        Une demande d'amitié peut être faite avec le courriel d'une personne qui n'a pas de compte. Ce courriel est alors
+        conservé avec la demande. Si la personne qui fait la demande le choisit, une invitation est envoyée à cette adresse.
+        Le nombre de ces messages est limité, mais il n'existe pas de désabonnement. La personne qui reçoit une invitation
+        peut demander l'effacement de son courriel à l'adresse indiquée plus haut.
+    </MudText>
+
     <MudText Typo="Typo.h5" HtmlTag="h2" Class="mt-6" GutterBottom="true">3. Utilisation</MudText>
     <MudText Typo="Typo.body1" Class="mb-2">Ces renseignements servent uniquement à :</MudText>
     <ul class="mb-4">
         <li>identifier la personne et sécuriser l'accès à son compte;</li>
         <li>afficher et organiser sa collection;</li>
         <li>gérer les demandes d'amitié et permettre à ses amis de consulter sa collection, notes et commentaires compris, si le partage est activé;</li>
+        <li>aviser par courriel d'une demande d'amitié et, au choix de la personne qui la fait, inviter à MeepleZone une personne sans compte;</li>
         <li>vérifier le courriel du compte et répondre aux messages reçus.</li>
     </ul>
     <MudText Typo="Typo.body1" Class="mb-4">
@@ -66,9 +75,14 @@
     </ul>
     <MudText Typo="Typo.body1" Class="mb-4">
         Toute personne qui obtient un code d'amitié peut donc voir le nom et la photo de son titulaire; changer de code ne les
-        retire pas des demandes déjà envoyées. Une demande faite avec un courriel ne les montre jamais avant l'acceptation.
+        retire pas des demandes déjà envoyées. La personne qui fait une demande avec un courriel ne voit jamais le nom ni la
+        photo de la personne visée avant l'acceptation.
         Lorsqu'une personne perd ce droit, la photo peut rester jusqu'à un jour dans son navigateur, et ce qui a déjà été vu
         ne peut pas être repris.
+    </MudText>
+    <MudText Typo="Typo.body1" Class="mb-4">
+        Le courriel qui annonce une demande d'amitié, ou qui invite à MeepleZone, contient le nom affiché de la personne qui
+        fait la demande, sans sa photo ni son courriel. Ce message reste chez son destinataire.
     </MudText>
 
     <MudText Typo="Typo.h5" HtmlTag="h2" Class="mt-6" GutterBottom="true">4. Témoins</MudText>
@@ -83,7 +97,7 @@
         <li><strong>Google Fonts</strong> : les polices du site sont chargées depuis les serveurs de Google, ce qui leur transmet l'adresse IP de la personne qui visite le site.</li>
         <li><strong>Cloudflare</strong> : gestion du nom de domaine, protection du site et redirection des courriels reçus. Les visites du site et les messages envoyés aux adresses du domaine transitent par ce service.</li>
         <li><strong>Google (Gmail)</strong> : les messages envoyés aux adresses du domaine sont redirigés vers une boîte Gmail, où ils sont lus et d'où partent les réponses.</li>
-        <li><strong>Resend</strong> : envoi des courriels de l'application, dont le lien de vérification. L'adresse du destinataire et le message passent par ce service, situé aux États-Unis.</li>
+        <li><strong>Resend</strong> : envoi des courriels de l'application : lien de vérification, avis d'une demande d'amitié et invitation. L'adresse du destinataire et le message passent par ce service, situé aux États-Unis.</li>
     </ul>
     <MudText Typo="Typo.body1" Class="mb-4">
         Ces fournisseurs peuvent traiter des renseignements à l'extérieur du Québec.
@@ -97,6 +111,9 @@
         Les jeux ajoutés au catalogue qui ont été validés ou que d'autres personnes utilisent restent disponibles, sans lien avec la personne.
         Une demande d'amitié faite par une autre personne à un courriel, et qui n'est pas encore rattachée à un compte, appartient à cette personne :
         elle conserve ce courriel jusqu'à son retrait ou à la suppression de son compte.
+        Une demande retirée n'est plus affichée, mais elle est conservée au moins 24 heures après son envoi, pour la limite
+        quotidienne, puis effacée lorsque la même personne envoie une autre demande. Sinon, elle reste jusqu'à la suppression
+        de son compte.
         Les sauvegardes peuvent contenir temporairement des données supprimées.
         Les détails figurent dans la <a href="/aide/suppression-compte">foire aux questions sur la suppression de compte</a>.
     </MudText>
