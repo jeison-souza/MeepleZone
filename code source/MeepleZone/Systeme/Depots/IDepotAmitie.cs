@@ -14,6 +14,15 @@ public interface IDepotAmitie
     /// </summary>
     Task<ResultatAcceptationDemande> AccepterDemandeAsync(Guid demandeId, Guid destinataireId, Amitie amitie);
 
+    /// <summary>
+    /// Marque « annulee » une demande de la personne. La ligne reste en base. Faux si la demande n'est pas la sienne,
+    /// n'existe pas ou est déjà annulée.
+    /// </summary>
+    Task<bool> AnnulerDemandeEnvoyeeAsync(Guid demandeId, Guid demandeurId);
+
+    /// <summary>
+    /// Demandes de la personne encore dans sa liste : les demandes annulées ne comptent pas.
+    /// </summary>
     Task<int> CompterDemandesEnvoyeesAsync(Guid demandeurId);
 
     Task<ResultatCreationDemande> CreerDemandeAsync(DemandeAmitie demande);
@@ -24,7 +33,7 @@ public interface IDepotAmitie
     Task<PageDeResultats<ResultatAmi>> ListerAmisAsync(Guid utilisateurId, int saut, int prendre);
 
     /// <summary>
-    /// Demandes faites par la personne, quel que soit leur état, de la plus récente à la plus ancienne.
+    /// Demandes faites par la personne et non annulées, de la plus récente à la plus ancienne.
     /// </summary>
     Task<PageDeResultats<ResultatDemandeEnvoyee>> ListerDemandesEnvoyeesAsync(Guid demandeurId, int saut, int prendre);
 
@@ -40,10 +49,13 @@ public interface IDepotAmitie
 
     Task<bool> SupprimerAmitieAsync(Guid utilisateurAId, Guid utilisateurBId);
 
-    Task<bool> SupprimerDemandeEnvoyeeAsync(Guid demandeId, Guid demandeurId);
+    /// <summary>
+    /// Supprime les demandes annulées de la personne qui ont été envoyées avant le moment donné.
+    /// </summary>
+    Task SupprimerDemandesAnnuleesAsync(Guid demandeurId, DateTimeOffset envoyeesAvant);
 
     /// <summary>
-    /// Demande de la première personne rattachée à la seconde, quel que soit son état.
+    /// Demande non annulée de la première personne rattachée à la seconde.
     /// </summary>
     Task<DemandeAmitie?> TrouverDemandeAsync(Guid demandeurId, Guid destinataireId);
 
@@ -60,5 +72,8 @@ public interface IDepotAmitie
 
     Task<bool> VerifierAmitieAsync(Guid utilisateurAId, Guid utilisateurBId);
 
+    /// <summary>
+    /// Vrai si la personne a une demande non annulée faite avec ce courriel.
+    /// </summary>
     Task<bool> VerifierDemandeCourrielAsync(Guid demandeurId, string courriel);
 }

@@ -32,6 +32,24 @@ public class EnvoiDemandeTests : BaseTest<EnvoiDemande>
         _depotAmitie = CreerFausse<IDepotAmitie>();
         _parametres = new ParametresAmitie();
         Fixture.Inject(_parametres);
+        _depotAmitie.CallsTo(x => x.SupprimerDemandesAnnuleesAsync(A<Guid>._, A<DateTimeOffset>._)).Returns(Task.CompletedTask);
+    }
+
+    // Les demandes annulées de plus de 24 heures de la même personne sont effacées à sa demande suivante.
+    [Fact]
+    public async Task EnvoyerAsync_EnToutTemps_EffacerSesDemandesAnnuleesDePlusDe24Heures()
+    {
+        // Arrange
+        var maintenant = new DateTimeOffset(2026, 12, 5, 12, 0, 0, TimeSpan.Zero);
+        FakeTimeProvider.SetUtcNow(maintenant);
+        ConfigurerAmitie(true);
+
+        // Act
+        await InstanceTest.EnvoyerAsync(CreerDemandeRattachee());
+
+        // Assert
+        _depotAmitie.CallsTo(x => x.SupprimerDemandesAnnuleesAsync(DemandeurId, maintenant.AddHours(-24)))
+            .MustHaveHappenedOnceExactly();
     }
 
     [Fact]

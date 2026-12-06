@@ -746,3 +746,56 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM historique_migration WHERE "migration_id" = '20261206011829_AjoutStatutDemandeAnnulee') THEN
+    DROP INDEX ix_demande_amitie_demandeur_id_courriel_destinataire;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM historique_migration WHERE "migration_id" = '20261206011829_AjoutStatutDemandeAnnulee') THEN
+    DROP INDEX ix_demande_amitie_demandeur_id_destinataire_id;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM historique_migration WHERE "migration_id" = '20261206011829_AjoutStatutDemandeAnnulee') THEN
+    ALTER TABLE demande_amitie DROP CONSTRAINT ck_demande_amitie_statut;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM historique_migration WHERE "migration_id" = '20261206011829_AjoutStatutDemandeAnnulee') THEN
+    CREATE UNIQUE INDEX ix_demande_amitie_demandeur_id_courriel_destinataire ON demande_amitie (demandeur_id, courriel_destinataire) WHERE statut <> 'annulee';
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM historique_migration WHERE "migration_id" = '20261206011829_AjoutStatutDemandeAnnulee') THEN
+    CREATE UNIQUE INDEX ix_demande_amitie_demandeur_id_destinataire_id ON demande_amitie (demandeur_id, destinataire_id) WHERE statut <> 'annulee';
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM historique_migration WHERE "migration_id" = '20261206011829_AjoutStatutDemandeAnnulee') THEN
+    ALTER TABLE demande_amitie ADD CONSTRAINT ck_demande_amitie_statut CHECK (statut IN ('en_attente', 'ignoree', 'rejetee', 'annulee'));
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM historique_migration WHERE "migration_id" = '20261206011829_AjoutStatutDemandeAnnulee') THEN
+    INSERT INTO historique_migration (migration_id, product_version)
+    VALUES ('20261206011829_AjoutStatutDemandeAnnulee', '10.0.14');
+    END IF;
+END $EF$;
+COMMIT;
+

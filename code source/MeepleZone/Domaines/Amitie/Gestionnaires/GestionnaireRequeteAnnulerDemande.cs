@@ -19,8 +19,8 @@ public class GestionnaireRequeteAnnulerDemande(IDepotAmitie depotAmitie, IUtilis
     {
         ArgumentNullException.ThrowIfNull(requete);
 
-        var supprimee = await _depotAmitie.SupprimerDemandeEnvoyeeAsync(requete.DemandeId, _utilisateurCourant.Id);
+        var annulee = await _depotAmitie.AnnulerDemandeEnvoyeeAsync(requete.DemandeId, _utilisateurCourant.Id);
 
-        return new AnnulerDemandeReponse(supprimee ? StatutAnnulationDemande.Annulee : StatutAnnulationDemande.DemandeIntrouvable);
+        return new AnnulerDemandeReponse(annulee ? StatutAnnulationDemande.Annulee : StatutAnnulationDemande.DemandeIntrouvable);
     }
 }

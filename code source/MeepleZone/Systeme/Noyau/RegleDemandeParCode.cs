@@ -18,6 +18,7 @@ public static class RegleDemandeParCode
     {
         ArgumentNullException.ThrowIfNull(demande);
 
-        return demande.CodeDestinataire != null && demande.Statut != StatutsDemandeAmitie.Rejetee;
+        return demande.CodeDestinataire != null
+            && demande.Statut is not (StatutsDemandeAmitie.Rejetee or StatutsDemandeAmitie.Annulee);
     }
 }

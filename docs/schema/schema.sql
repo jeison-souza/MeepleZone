@@ -401,3 +401,21 @@ VALUES ('20261128213449_CreationTableDemandeVerification', '10.0.14');
 
 COMMIT;
 
+START TRANSACTION;
+DROP INDEX ix_demande_amitie_demandeur_id_courriel_destinataire;
+
+DROP INDEX ix_demande_amitie_demandeur_id_destinataire_id;
+
+ALTER TABLE demande_amitie DROP CONSTRAINT ck_demande_amitie_statut;
+
+CREATE UNIQUE INDEX ix_demande_amitie_demandeur_id_courriel_destinataire ON demande_amitie (demandeur_id, courriel_destinataire) WHERE statut <> 'annulee';
+
+CREATE UNIQUE INDEX ix_demande_amitie_demandeur_id_destinataire_id ON demande_amitie (demandeur_id, destinataire_id) WHERE statut <> 'annulee';
+
+ALTER TABLE demande_amitie ADD CONSTRAINT ck_demande_amitie_statut CHECK (statut IN ('en_attente', 'ignoree', 'rejetee', 'annulee'));
+
+INSERT INTO historique_migration (migration_id, product_version)
+VALUES ('20261206011829_AjoutStatutDemandeAnnulee', '10.0.14');
+
+COMMIT;
+

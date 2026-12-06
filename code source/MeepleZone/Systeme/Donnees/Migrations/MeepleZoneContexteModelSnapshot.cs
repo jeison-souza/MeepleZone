@@ -157,11 +157,13 @@ namespace MeepleZone.Systeme.Donnees.Migrations
 
                     b.HasIndex("DemandeurId", "CourrielDestinataire")
                         .IsUnique()
-                        .HasDatabaseName("ix_demande_amitie_demandeur_id_courriel_destinataire");
+                        .HasDatabaseName("ix_demande_amitie_demandeur_id_courriel_destinataire")
+                        .HasFilter("statut <> 'annulee'");
 
                     b.HasIndex("DemandeurId", "DestinataireId")
                         .IsUnique()
-                        .HasDatabaseName("ix_demande_amitie_demandeur_id_destinataire_id");
+                        .HasDatabaseName("ix_demande_amitie_demandeur_id_destinataire_id")
+                        .HasFilter("statut <> 'annulee'");
 
                     b.ToTable("demande_amitie", null, t =>
                         {
@@ -171,7 +173,7 @@ namespace MeepleZone.Systeme.Donnees.Migrations
 
                             t.HasCheckConstraint("ck_demande_amitie_destinataire", "(courriel_destinataire IS NULL) <> (code_destinataire IS NULL)");
 
-                            t.HasCheckConstraint("ck_demande_amitie_statut", "statut IN ('en_attente', 'ignoree', 'rejetee')");
+                            t.HasCheckConstraint("ck_demande_amitie_statut", "statut IN ('en_attente', 'ignoree', 'rejetee', 'annulee')");
                         });
                 });
 
