@@ -182,12 +182,13 @@ jobs:
       uses: docker/metadata-action@v6
       with:
         images: ghcr.io/${{ github.repository }}
-        # Sur main : « latest » et « sha-<commit> ». Sur une étiquette v0.3.0 : « 0.3.0 » et « 0.3 »,
-        # sans déplacer « latest », qui reste réservée à main (c'est elle qui est déployée).
+        # Sur main : « latest », « acc » (déployée sur l'environnement d'acceptation) et « sha-<commit> ».
+        # Sur une étiquette v0.3.0 : « 0.3.0 » et « 0.3 », sans déplacer « latest » ni « acc », qui restent réservées à main.
         flavor: |
           latest=false
         tags: |
           type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+          type=raw,value=acc,enable=${{ github.ref == 'refs/heads/main' }}
           type=sha,prefix=sha-,format=long,enable=${{ github.ref == 'refs/heads/main' }}
           type=semver,pattern={{version}}
           type=semver,pattern={{major}}.{{minor}}
@@ -205,6 +206,53 @@ jobs:
         labels: ${{ steps.meta.outputs.labels }}
         cache-from: type=gha
         cache-to: type=gha,mode=max
+
+  # Redéploie l'environnement d'acceptation (ACC), qui reste interne au réseau : GitHub ne peut pas lire son /version.
+  # Home Assistant, à l'intérieur du réseau, lit ce numéro et le rapporte au Worker, que ce job interroge.
+  # Inactif tant que la variable de dépôt CD_ACC_ACTIF n'est pas « true ». Indépendant du déploiement de production.
+  deployer-acc:
+    needs: publier-image
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && vars.CD_ACC_ACTIF == 'true'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploiement-acc
+      cancel-in-progress: false
+    steps:
+    - name: Déclencher le redéploiement de l'ACC
+      env:
+        ACC_WEBHOOK_URL: ${{ secrets.ACC_DEPLOY_WEBHOOK_URL }}
+        ACC_WEBHOOK_TOKEN: ${{ secrets.ACC_DEPLOY_WEBHOOK_TOKEN }}
+      run: |
+        curl --fail --silent --show-error --max-time 30 -X POST \
+          -H "X-Deploy-Token: ${ACC_WEBHOOK_TOKEN}" \
+          "${ACC_WEBHOOK_URL}"
+
+    - name: Vérifier que la nouvelle version est en ligne sur l'ACC
+      env:
+        ACC_WEBHOOK_URL: ${{ secrets.ACC_DEPLOY_WEBHOOK_URL }}
+        ACC_WEBHOOK_TOKEN: ${{ secrets.ACC_DEPLOY_WEBHOOK_TOKEN }}
+        VERSION_ATTENDUE: ${{ needs.publier-image.outputs.numero }}
+      run: |
+        # Le Worker garde la dernière version vue par Home Assistant (404 tant qu'aucune n'a été rapportée).
+        # Seul le numéro de version prouve que le redéploiement a eu lieu (migrations comprises).
+        echo "Version attendue : ${VERSION_ATTENDUE}"
+        for tentative in $(seq 1 36); do
+          sleep 15
+          code=$(curl --silent --max-time 15 --output "$RUNNER_TEMP/version.txt" --write-out '%{http_code}' \
+            -H "X-Deploy-Token: ${ACC_WEBHOOK_TOKEN}" \
+            "${ACC_WEBHOOK_URL%/}/observee?essai=${tentative}" || true)
+          recue=""
+          # Seule une réponse qui ressemble à un numéro de version est affichée dans le journal.
+          if [ "${code}" = "200" ] && grep -qxE '[0-9A-Za-z.-]{1,40}' "$RUNNER_TEMP/version.txt"; then
+            recue=$(cat "$RUNNER_TEMP/version.txt")
+          fi
+          echo "Tentative ${tentative} : HTTP ${code} ${recue}"
+          if [ "${recue}" = "${VERSION_ATTENDUE}" ]; then
+            exit 0
+          fi
+        done
+        echo "::error::La version ${VERSION_ATTENDUE} n'est pas en ligne sur l'ACC après le déploiement."
+        exit 1
 
   # Déclenche le redéploiement sur le serveur puis vérifie que le site sert la version qui vient d'être publiée.
   # Inactif tant que la variable de dépôt CD_ACTIF n'est pas « true » (webhook pas encore en place).
