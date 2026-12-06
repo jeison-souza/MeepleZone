@@ -17,6 +17,7 @@ public class ConfigurationMigrationTests : BaseTest<object>
     [Theory]
     [InlineData("Development")]
     [InlineData("Production")]
+    [InlineData("Test")]
     public void LireChaineConnexion_ChainePresente_RetourneLaChaine(string nomEnvironnement)
     {
         // Arrange
@@ -46,6 +47,26 @@ public class ConfigurationMigrationTests : BaseTest<object>
             [CleChaine] = valeur
         });
         var environnement = CreerEnvironnement("Development");
+
+        // Act
+        var chaine = ConfigurationMigration.LireChaineConnexion(configuration, environnement);
+
+        // Assert
+        chaine.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void LireChaineConnexion_ChaineAbsenteEnTest_RetourneNull(string? valeur)
+    {
+        // Arrange
+        var configuration = CreerConfiguration(new()
+        {
+            [CleChaine] = valeur
+        });
+        var environnement = CreerEnvironnement("Test");
 
         // Act
         var chaine = ConfigurationMigration.LireChaineConnexion(configuration, environnement);

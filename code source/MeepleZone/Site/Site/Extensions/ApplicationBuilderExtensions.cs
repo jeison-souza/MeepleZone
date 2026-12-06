@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Net.Http.Headers;
 using System.Threading.Tasks;
@@ -20,6 +21,27 @@ public static class ApplicationBuilderExtensions
         return app.Use((contexte, suivant) =>
         {
             contexte.Response.OnStarting(AjouterEnTetesSecurite, contexte.Response);
+
+            return suivant(contexte);
+        });
+    }
+
+    /// <summary>
+    /// Réserve la page de statut (<c>/introuvable</c>) aux requêtes GET et HEAD; à placer juste après
+    /// <c>UseStatusCodePagesWithReExecute</c>. La page est obtenue en rejouant la requête : pour un POST refusé faute de
+    /// jeton antiforgery, le formulaire serait relu, ce qui lève une exception et change le 400 en 500.
+    /// </summary>
+    public static IApplicationBuilder LimiterPagesDeStatutALaLecture(this IApplicationBuilder app)
+    {
+        return app.Use((contexte, suivant) =>
+        {
+            var methode = contexte.Request.Method;
+
+            if (!HttpMethods.IsGet(methode) && !HttpMethods.IsHead(methode)
+                && contexte.Features.Get<IStatusCodePagesFeature>() is { } pagesDeStatut)
+            {
+                pagesDeStatut.Enabled = false;
+            }
 
             return suivant(contexte);
         });
