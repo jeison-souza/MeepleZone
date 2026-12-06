@@ -3,39 +3,64 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
-<meta name="supported-color-schemes" content="light">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
 <title>MeepleZone</title>
+<style>
+  :root { color-scheme: light dark; supported-color-schemes: light dark; }
+
+  /* Thème sombre. Les styles en ligne forment le thème clair, d'où les !important. */
+  @media (prefers-color-scheme: dark) {
+    .mz-fond { background-color: #101026 !important; }
+    .mz-carte { background-color: #1A1A3D !important; border-color: #2A2A55 !important; border-top-color: #D67C2F !important; color: #E4E0EC !important; }
+    .mz-titre { color: #F4E9D4 !important; }
+    .mz-discret { color: #B4B0C8 !important; }
+    .mz-separateur { border-top-color: #2A2A55 !important; }
+    .mz-lien { color: #D67C2F !important; }
+  }
+
+  /* Outlook réécrit les couleurs et marque les éléments avec data-ogsb (fonds) et data-ogsc (textes). */
+  [data-ogsb] .mz-fond { background-color: #101026 !important; }
+  [data-ogsb] .mz-carte { background-color: #1A1A3D !important; }
+  [data-ogsc] .mz-carte { color: #E4E0EC !important; }
+  [data-ogsc] .mz-titre { color: #F4E9D4 !important; }
+  [data-ogsc] .mz-discret { color: #B4B0C8 !important; }
+  [data-ogsc] .mz-lien { color: #D67C2F !important; }
+  [data-ogsc] .mz-marque { color: #FBF5E9 !important; }
+  [data-ogsc] .mz-marque-accent { color: #D67C2F !important; }
+  [data-ogsc] .mz-texte-bouton { color: #101026 !important; }
+</style>
 </head>
-<body style="margin:0; padding:0; background-color:#FBF5E9;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FBF5E9" style="background-color:#FBF5E9;">
+<body class="mz-fond" style="margin:0; padding:0; background-color:#FBF5E9;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FBF5E9" class="mz-fond" style="background-color:#FBF5E9;">
   <tr>
     <td align="center" style="padding:24px 12px;">
       <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px; border-collapse:separate;">
 
-        <!-- En-tête : le nom reste lisible quand les images sont bloquées. -->
+        <!-- En-tête : le nom reste lisible quand les images sont bloquées. Le dégradé uni garde la couleur
+             dans les programmes qui recolorent les fonds, mais pas les images de fond. -->
         <tr>
-          <td align="center" bgcolor="#101026" style="background-color:#101026; border-radius:12px 12px 0 0; padding:24px 16px 20px 16px;">
+          <td align="center" bgcolor="#101026" style="background-color:#101026; background-image:linear-gradient(#101026,#101026); border-radius:12px 12px 0 0; padding:24px 16px 20px 16px;">
             <img src="cid:logo" width="78" height="60" alt="" style="display:block; margin:0 auto 8px auto; border:0; outline:none;">
-            <span style="font-family:'Open Sans', 'Segoe UI', Helvetica, Arial, sans-serif; font-size:26px; line-height:32px; font-weight:800; color:#FBF5E9;">Meeple<span style="color:#D67C2F;">Zone</span></span>
+            <span class="mz-marque" style="font-family:'Open Sans', 'Segoe UI', Helvetica, Arial, sans-serif; font-size:26px; line-height:32px; font-weight:800; color:#FBF5E9;">Meeple<span class="mz-marque-accent" style="color:#D67C2F;">Zone</span></span>
           </td>
         </tr>
 
         <!-- Carte -->
         <tr>
-          <td bgcolor="#FFFFFF" style="background-color:#FFFFFF; border:1px solid #EADFCB; border-top:4px solid #D67C2F; border-radius:0 0 12px 12px; padding:32px 28px; font-family:'Open Sans', 'Segoe UI', Helvetica, Arial, sans-serif; font-size:16px; line-height:24px; color:#101026;">
+          <td bgcolor="#FFFFFF" class="mz-carte" style="background-color:#FFFFFF; border:1px solid #EADFCB; border-top:4px solid #D67C2F; border-radius:0 0 12px 12px; padding:32px 28px; font-family:'Open Sans', 'Segoe UI', Helvetica, Arial, sans-serif; font-size:16px; line-height:24px; color:#101026;">
 {{Contenu}}
           </td>
         </tr>
 
         <!-- Pied -->
         <tr>
-          <td align="center" style="padding:20px 16px 0 16px; font-family:'Open Sans', 'Segoe UI', Helvetica, Arial, sans-serif; font-size:12px; line-height:18px; color:#5C5C70;">
+          <td align="center" class="mz-discret" style="padding:20px 16px 0 16px; font-family:'Open Sans', 'Segoe UI', Helvetica, Arial, sans-serif; font-size:12px; line-height:18px; color:#5C5C70;">
             Message automatique : les réponses à cette adresse ne sont pas lues.<br>
-            Pour toute question : <a href="mailto:support@meeplezone.ca" style="color:#A8530F;">support@meeplezone.ca</a><br>
-            <a href="https://meeplezone.ca" style="color:#A8530F;">meeplezone.ca</a> &middot;
-            <a href="https://meeplezone.ca/confidentialite" style="color:#A8530F;">Politique de confidentialité</a>
+            Pour toute question : <a href="mailto:support@meeplezone.ca" class="mz-lien" style="color:#A8530F;">support@meeplezone.ca</a><br>
+            <a href="https://meeplezone.ca" class="mz-lien" style="color:#A8530F;">meeplezone.ca</a> &middot;
+            <a href="https://meeplezone.ca/confidentialite" class="mz-lien" style="color:#A8530F;">Politique de confidentialité</a>
           </td>
         </tr>
 
