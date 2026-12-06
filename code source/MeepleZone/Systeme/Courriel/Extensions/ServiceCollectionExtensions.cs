@@ -34,6 +34,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AjouterCourriel(this IServiceCollection services, IConfiguration configuration, bool estDeveloppement)
     {
         services.AddSingleton<IRedacteurCourrielVerification, RedacteurCourrielVerification>();
+        services.AddSingleton<IRedacteurCourrielAmitie, RedacteurCourrielAmitie>();
 
         switch (ChoisirModeEnvoi(configuration, estDeveloppement))
         {
