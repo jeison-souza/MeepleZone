@@ -209,7 +209,8 @@ jobs:
 
   # Redéploie l'environnement d'acceptation (ACC), qui reste interne au réseau : GitHub ne peut pas lire son /version.
   # Home Assistant, à l'intérieur du réseau, lit ce numéro et le rapporte au Worker, que ce job interroge.
-  # Inactif tant que la variable de dépôt CD_ACC_ACTIF n'est pas « true ».  deployer-acc:
+  # Inactif tant que la variable de dépôt CD_ACC_ACTIF n'est pas « true ».
+  deployer-acc:
     needs: publier-image
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && vars.CD_ACC_ACTIF == 'true'
     runs-on: ubuntu-latest
