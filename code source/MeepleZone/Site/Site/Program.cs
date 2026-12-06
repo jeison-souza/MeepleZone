@@ -150,6 +150,7 @@ else
 }
 
 app.UseStatusCodePagesWithReExecute("/introuvable", createScopeForStatusCodePages: true);
+app.LimiterPagesDeStatutALaLecture();
 app.UseHttpsRedirection();
 
 app.UseAuthentication()
