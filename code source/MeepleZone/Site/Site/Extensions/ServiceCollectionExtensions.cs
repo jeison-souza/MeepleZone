@@ -49,8 +49,8 @@ public static class ServiceCollectionExtensions
 
     /// <summary>
     /// Inscrit le lien de vérification du courriel, sa page et les courriels (<c>AjouterCourriel</c>). L'adresse du
-    /// site placée dans le lien vient de <c>VerificationCourriel:AdresseSite</c>; elle est obligatoire dès qu'un envoi
-    /// est possible.
+    /// site placée dans les liens des courriels, ceux des amitiés compris, vient de
+    /// <c>VerificationCourriel:AdresseSite</c>; elle est obligatoire dès qu'un envoi est possible.
     /// </summary>
     public static IServiceCollection AjouterVerificationCourriel(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environnement)
     {
@@ -63,6 +63,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(fournisseur => new LienVerificationCourriel(fournisseur.GetRequiredService<IDataProtectionProvider>(), adresseSite));
         services.AddSingleton<ILienVerificationCourriel>(fournisseur => fournisseur.GetRequiredService<LienVerificationCourriel>());
         services.AddScoped<VerificationCourrielParLien>();
+        services.AddSingleton<ILiensAmitie>(new LiensAmitie(adresseSite));
         services.AjouterCourriel(configuration, estDeveloppement);
 
         return services;
