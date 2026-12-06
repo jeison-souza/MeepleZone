@@ -39,21 +39,21 @@ hidden: false
 - [x] Déploiement continu à chaque push sur `main` : image publiée, redéploiement et vérification de la version en ligne
 - [x] Appliquer les migrations au démarrage de l'application
 - [x] Vérification du courriel par un lien, avec envoi réel par un service transactionnel (ADR 0016 à 0018)
-- [ ] Application accessible en ligne pour la correction : retirer la restriction d'accès et activer le pare-feu applicatif
+- [x] Application accessible en ligne pour la correction : retirer la restriction d'accès et activer le pare-feu applicatif
 - [ ] Sauvegarde de la base de données, avec un essai de restauration
 - [x] Adresse de courriel de contact sur le domaine
 - [x] Pages de confidentialité et de conditions à jour (fournisseurs de courriel et suppression de compte)
 - [ ] Documenter le retour à une version précédente
-- [ ] Article de blogue du Jalon 4 (#52)
-- [ ] Transcriptions sélectionnées (#68)
-- [ ] Bilan des problèmes (#69)
+- [x] Article de blogue du Jalon 4 (#52)
+- [x] Transcriptions sélectionnées (#68)
+- [x] Bilan des problèmes (#69)
 - [x] Profil : photo (téléversée ou reprise du fournisseur), nom d'affichage et retrait d'une connexion
+- [x] Courriels des amitiés : avis d'une nouvelle demande et invitation d'une personne sans compte (#220)
 
 ### Après le cours (Jalon 5)
 - [ ] Planificateur de soirées, calendrier de disponibilité et choix des jeux (#28, #43 à #45)
 - [ ] Statistiques
 - [ ] Intégration avec BoardGameGeek (#215)
-- [ ] Courriels des amitiés : avis d'une nouvelle demande et invitation d'une personne sans compte (#220)
 - [ ] Cohérence visuelle et pages d'information (#142)
 - [ ] Lenteur des écritures PostgreSQL : rétablir `synchronous_commit` (#168)
 
