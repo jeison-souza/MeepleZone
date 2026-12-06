@@ -13,7 +13,8 @@
 @inject ILogger<DialogueAjoutAmi> Journal
 
 @* Demande d'amitié par code ou par courriel, chacun avec son champ et son bouton. La fenêtre reste ouverte tant que la
-   demande n'est pas partie, pour corriger la saisie. L'invitation à MeepleZone n'est proposée que pour un courriel. *@
+   demande n'est pas partie, pour corriger la saisie. L'invitation à MeepleZone n'est proposée que pour un courriel,
+   et elle est activée à l'ouverture. *@
 <MudDialog>
     <TitleContent>
         <MudText Typo="Typo.h6">Ajouter un ami</MudText>
@@ -76,7 +77,7 @@
 @code {
     private string? saisieCode;
     private string? saisieCourriel;
-    private bool inviter;
+    private bool inviter = true;
     private string? monCode;
     private MessageEnvoiDemande? messageCode;
     private MessageEnvoiDemande? messageCourriel;
