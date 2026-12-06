@@ -13,14 +13,14 @@ services:
       Authentication__Google__ClientId: ${GOOGLE_CLIENT_ID:?Définir GOOGLE_CLIENT_ID dans .env.acc}
       Authentication__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:?Définir GOOGLE_CLIENT_SECRET dans .env.acc}
       # Accès aux données, avec le rôle de l'application (base meeplezone_acc).
-      ConnectionStrings__MeepleZone: Host=${POSTGRES_HOST:?Définir POSTGRES_HOST dans .env.acc};Database=${POSTGRES_DATABASE:?Définir POSTGRES_DATABASE dans .env.acc};Username=${POSTGRES_USER:?Définir POSTGRES_USER dans .env.acc};Password=${POSTGRES_PASSWORD:?Définir POSTGRES_PASSWORD dans .env.acc};SSL Mode=VerifyFull;Root Certificate=/certificats/ca.crt
+      ConnectionStrings__MeepleZone: Host=${POSTGRES_HOST:?Définir POSTGRES_HOST dans .env.acc};Database=${POSTGRES_DATABASE_ACC:?Définir POSTGRES_DATABASE_ACC dans .env.acc};Username=${POSTGRES_USER_ACC:?Définir POSTGRES_USER_ACC dans .env.acc};Password=${POSTGRES_PASSWORD_ACC:?Définir POSTGRES_PASSWORD_ACC dans .env.acc};SSL Mode=VerifyFull;Root Certificate=/certificats/ca.crt
       # Sert seulement à appliquer les migrations au démarrage, avec le rôle de déploiement.
-      ConnectionStrings__MeepleZoneMigration: Host=${POSTGRES_HOST:?Définir POSTGRES_HOST dans .env.acc};Database=${POSTGRES_DATABASE:?Définir POSTGRES_DATABASE dans .env.acc};Username=${POSTGRES_DEPLOY_USER:?Définir POSTGRES_DEPLOY_USER dans .env.acc};Password=${POSTGRES_DEPLOY_PASSWORD:?Définir POSTGRES_DEPLOY_PASSWORD dans .env.acc};SSL Mode=VerifyFull;Root Certificate=/certificats/ca.crt
+      ConnectionStrings__MeepleZoneMigration: Host=${POSTGRES_HOST:?Définir POSTGRES_HOST dans .env.acc};Database=${POSTGRES_DATABASE_ACC:?Définir POSTGRES_DATABASE_ACC dans .env.acc};Username=${POSTGRES_DEPLOY_USER_ACC:?Définir POSTGRES_DEPLOY_USER_ACC dans .env.acc};Password=${POSTGRES_DEPLOY_PASSWORD_ACC:?Définir POSTGRES_DEPLOY_PASSWORD_ACC dans .env.acc};SSL Mode=VerifyFull;Root Certificate=/certificats/ca.crt
       # Adresse source de confiance pour les en-têtes X-Forwarded-* et dossier des clés de protection des données (cookies, antiforgery).
       EnTetesTransmis__Proxys__0: ${PROXY_IP:?Définir PROXY_IP dans .env.acc}
       ProtectionDonnees__Repertoire: /cles
       # Envoi des courriels (Resend), avec une clé propre à l'ACC. Sans clé, le site démarre et indique que l'envoi n'est pas disponible.
-      Courriel__Resend__CleApi: ${RESEND_API_KEY:-}
+      Courriel__Resend__CleApi: ${RESEND_API_KEY_ACC:-}
       # Adresse du site placée dans les liens envoyés par courriel.
       VerificationCourriel__AdresseSite: https://acc.meeplezone.ca
     extra_hosts:
