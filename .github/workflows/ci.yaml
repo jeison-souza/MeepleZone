@@ -9,11 +9,11 @@ on:
       - 'code source/**'
   pull_request:
     branches: [ "main" ]
-  # Déclenchement manuel (bouton « Run workflow »), sur main : reconstruit, publie et redéploie.
+  # Déclenchement manuel (bouton « Run workflow »), sur main : reconstruit, publie et redéploie l'ACC.
   workflow_dispatch:
 
 # Sur main, une seule exécution à la fois, de la compilation au déploiement : sinon, un build plus ancien peut publier
-# « latest » après un build plus récent. L'exécution en cours n'est jamais interrompue; seule la plus récente attend son
+# « acc » après un build plus récent. L'exécution en cours n'est jamais interrompue; seule la plus récente attend son
 # tour (une exécution déjà en attente est annulée, son code étant repris par la suivante).
 # Les demandes de tirage et les étiquettes reçoivent un groupe propre à chaque exécution : elles n'attendent rien.
 concurrency:
@@ -182,12 +182,13 @@ jobs:
       uses: docker/metadata-action@v6
       with:
         images: ghcr.io/${{ github.repository }}
-        # Sur main : « latest » et « sha-<commit> ». Sur une étiquette v0.3.0 : « 0.3.0 » et « 0.3 »,
-        # sans déplacer « latest », qui reste réservée à main (c'est elle qui est déployée).
+        # Sur main : « acc » (déployée sur l'environnement d'acceptation) et « sha-<commit> ». La production ne reçoit
+        # plus rien de main : elle reçoit une image déjà éprouvée sur l'ACC, par le workflow de promotion.
+        # Sur une étiquette v0.3.0 : « 0.3.0 » et « 0.3 », sans déplacer « acc », qui reste réservée à main.
         flavor: |
           latest=false
         tags: |
-          type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+          type=raw,value=acc,enable=${{ github.ref == 'refs/heads/main' }}
           type=sha,prefix=sha-,format=long,enable=${{ github.ref == 'refs/heads/main' }}
           type=semver,pattern={{version}}
           type=semver,pattern={{major}}.{{minor}}
@@ -206,37 +207,40 @@ jobs:
         cache-from: type=gha
         cache-to: type=gha,mode=max
 
-  # Déclenche le redéploiement sur le serveur puis vérifie que le site sert la version qui vient d'être publiée.
-  # Inactif tant que la variable de dépôt CD_ACTIF n'est pas « true » (webhook pas encore en place).
-  deployer:
+  # Redéploie l'environnement d'acceptation (ACC), qui reste interne au réseau : GitHub ne peut pas lire son /version.
+  # Home Assistant, à l'intérieur du réseau, lit ce numéro et le rapporte au Worker, que ce job interroge.
+  # Inactif tant que la variable de dépôt CD_ACC_ACTIF n'est pas « true ».
+  deployer-acc:
     needs: publier-image
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && vars.CD_ACTIF == 'true'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && vars.CD_ACC_ACTIF == 'true'
     runs-on: ubuntu-latest
     concurrency:
-      group: deploiement
+      group: deploiement-acc
       cancel-in-progress: false
     steps:
-    - name: Déclencher le redéploiement
+    - name: Déclencher le redéploiement de l'ACC
       env:
-        DEPLOY_WEBHOOK_URL: ${{ secrets.DEPLOY_WEBHOOK_URL }}
-        DEPLOY_WEBHOOK_TOKEN: ${{ secrets.DEPLOY_WEBHOOK_TOKEN }}
+        ACC_WEBHOOK_URL: ${{ secrets.ACC_DEPLOY_WEBHOOK_URL }}
+        ACC_WEBHOOK_TOKEN: ${{ secrets.ACC_DEPLOY_WEBHOOK_TOKEN }}
       run: |
         curl --fail --silent --show-error --max-time 30 -X POST \
-          -H "X-Deploy-Token: ${DEPLOY_WEBHOOK_TOKEN}" \
-          "${DEPLOY_WEBHOOK_URL}"
+          -H "X-Deploy-Token: ${ACC_WEBHOOK_TOKEN}" \
+          "${ACC_WEBHOOK_URL}"
 
-    - name: Vérifier que la nouvelle version est en ligne
+    - name: Vérifier que la nouvelle version est en ligne sur l'ACC
       env:
-        SITE_URL: ${{ vars.SITE_URL }}
+        ACC_WEBHOOK_URL: ${{ secrets.ACC_DEPLOY_WEBHOOK_URL }}
+        ACC_WEBHOOK_TOKEN: ${{ secrets.ACC_DEPLOY_WEBHOOK_TOKEN }}
         VERSION_ATTENDUE: ${{ needs.publier-image.outputs.numero }}
       run: |
-        # L'ancien conteneur répond encore pendant le téléchargement de l'image : seul le numéro de version
-        # prouve que le redéploiement a eu lieu (migrations comprises).
+        # Le Worker garde la dernière version vue par Home Assistant (404 tant qu'aucune n'a été rapportée).
+        # Seul le numéro de version prouve que le redéploiement a eu lieu (migrations comprises).
         echo "Version attendue : ${VERSION_ATTENDUE}"
-        for tentative in $(seq 1 30); do
+        for tentative in $(seq 1 36); do
           sleep 15
           code=$(curl --silent --max-time 15 --output "$RUNNER_TEMP/version.txt" --write-out '%{http_code}' \
-            "${SITE_URL%/}/version?essai=${tentative}" || true)
+            -H "X-Deploy-Token: ${ACC_WEBHOOK_TOKEN}" \
+            "${ACC_WEBHOOK_URL%/}/observee?essai=${tentative}" || true)
           recue=""
           # Seule une réponse qui ressemble à un numéro de version est affichée dans le journal.
           if [ "${code}" = "200" ] && grep -qxE '[0-9A-Za-z.-]{1,40}' "$RUNNER_TEMP/version.txt"; then
@@ -247,5 +251,9 @@ jobs:
             exit 0
           fi
         done
-        echo "::error::La version ${VERSION_ATTENDUE} n'est pas en ligne après le déploiement."
+        echo "::error::La version ${VERSION_ATTENDUE} n'est pas en ligne sur l'ACC après le déploiement."
         exit 1
+
+  # Le déploiement en production ne part plus de main : il se fait par le workflow de promotion, à partir d'une
+  # image déjà éprouvée sur l'ACC. Les secrets DEPLOY_WEBHOOK_URL et DEPLOY_WEBHOOK_TOKEN, ainsi que les variables
+  # CD_ACTIF et SITE_URL, restent en place pour ce workflow.
