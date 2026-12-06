@@ -3,7 +3,13 @@ services:
     # Image publiée par le pipeline à chaque push sur main. Pour revenir à une version précédente, utiliser l'étiquette sha-<commit>.
     image: ghcr.io/jeison-souza/meeplezone:latest
     container_name: MeepleZone
+    restart: unless-stopped
+    hostname: meeplezone
+    domainname: local
+    # L'étiquette latest change à chaque publication : toujours vérifier l'image distante au démarrage.
+    pull_policy: always
     environment:
+      TZ: America/Toronto
       Authentication__Microsoft__ClientId: ${MICROSOFT_CLIENT_ID:?Définir MICROSOFT_CLIENT_ID dans .env}
       Authentication__Microsoft__ClientSecret: ${MICROSOFT_CLIENT_SECRET:?Définir MICROSOFT_CLIENT_SECRET dans .env}
       Authentication__Google__ClientId: ${GOOGLE_CLIENT_ID:?Définir GOOGLE_CLIENT_ID dans .env}
@@ -26,10 +32,9 @@ services:
       - ${DOCKERDIR:?Définir DOCKERDIR dans .env}/MeepleZone/Certificats/ca.crt:/certificats/ca.crt:ro
       # Doit survivre aux redémarrages : sans ce dossier, chaque redémarrage déconnecte tout le monde.
       - ${DOCKERDIR:?Définir DOCKERDIR dans .env}/MeepleZone/Cles:/cles
+    ports:
+      - "8080:8080"
     security_opt:
       - no-new-privileges:true
     cap_drop:
       - ALL
-    ports:
-      - "8080:8080"
-    restart: unless-stopped
