@@ -17,6 +17,7 @@ public class MessageEnvoiDemandeTests
     [InlineData(StatutEnvoiDemande.CodeIntrouvable, Severity.Error, false)]
     [InlineData(StatutEnvoiDemande.SaisieInvalide, Severity.Error, false)]
     [InlineData(StatutEnvoiDemande.LimiteAtteinte, Severity.Warning, false)]
+    [InlineData(StatutEnvoiDemande.LimiteCourrielAtteinte, Severity.Warning, false)]
     public void Pour_ChaqueStatut_DonneLaGraviteEtIndiqueSiLaFenetreSeFerme(StatutEnvoiDemande statut, Severity gravite, bool reussi)
     {
         // Act

@@ -26,6 +26,8 @@ public class GestionnaireRequeteEnvoyerDemandeParCourrielTests : BaseTest<Gestio
 
     private Utilisateur _demandeur = null!;
 
+    private CourrielDemande? _courriel;
+
     public override void InitialiserDependence()
     {
         base.InitialiserDependence();
@@ -61,7 +63,57 @@ public class GestionnaireRequeteEnvoyerDemandeParCourrielTests : BaseTest<Gestio
 
         // Assert
         result.Statut.Should().Be(StatutEnvoiDemande.DemandeASoiMeme);
-        _envoiDemande.CallsTo(x => x.EnvoyerAsync(A<DemandeAmitie>._)).MustNotHaveHappened();
+        _envoiDemande.CallsTo(x => x.EnvoyerAsync(A<DemandeAmitie>._, A<CourrielDemande?>._)).MustNotHaveHappened();
+    }
+
+    // Une personne au courriel vérifié reçoit un avis, même si l'invitation est demandée.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TraiterAsync_CourrielVerifieParUnCompte_PrevoirUnAvis(bool inviter)
+    {
+        // Act
+        await Envoyer(new Utilisateur { Id = Guid.NewGuid(), Role = Roles.Membre }, inviter);
+
+        // Assert
+        _courriel.Should().NotBeNull();
+        _courriel!.Invitation.Should().BeFalse();
+        _courriel.Adresse.Should().Be(CourrielAmi);
+        _courriel.NomDemandeur.Should().Be(_demandeur.NomAffichage);
+    }
+
+    [Fact]
+    public async Task TraiterAsync_CourrielSansCompteVerifieEtInvitationDemandee_PrevoirUneInvitation()
+    {
+        // Act
+        await Envoyer(null, inviter: true);
+
+        // Assert
+        _courriel.Should().NotBeNull();
+        _courriel!.Invitation.Should().BeTrue();
+        _courriel.Adresse.Should().Be(CourrielAmi);
+    }
+
+    [Fact]
+    public async Task TraiterAsync_CourrielSansCompteVerifieSansInvitation_NePrevoirAucunCourriel()
+    {
+        // Act
+        await Envoyer(null);
+
+        // Assert
+        _courriel.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TraiterAsync_CourrielDUnCompteTechnique_NePrevoirAucunCourriel(bool inviter)
+    {
+        // Act
+        await Envoyer(new Utilisateur { Id = Guid.NewGuid(), Role = Roles.Systeme }, inviter);
+
+        // Assert
+        _courriel.Should().BeNull();
     }
 
     [Fact]
@@ -102,16 +154,20 @@ public class GestionnaireRequeteEnvoyerDemandeParCourrielTests : BaseTest<Gestio
         transmise.DestinataireId.Should().BeNull();
     }
 
-    private async Task<DemandeAmitie> Envoyer(Utilisateur? destinataire)
+    private async Task<DemandeAmitie> Envoyer(Utilisateur? destinataire, bool inviter = false)
     {
         ConfigurerDemandeur();
         _depotAmitie.CallsTo(x => x.TrouverUtilisateurParCourrielVerifieAsync(CourrielAmi)).Returns(Task.FromResult(destinataire));
         DemandeAmitie? transmise = null;
-        _envoiDemande.CallsTo(x => x.EnvoyerAsync(A<DemandeAmitie>._))
-            .Invokes((DemandeAmitie d) => transmise = d)
+        _envoiDemande.CallsTo(x => x.EnvoyerAsync(A<DemandeAmitie>._, A<CourrielDemande?>._))
+            .Invokes((DemandeAmitie d, CourrielDemande? c) =>
+            {
+                transmise = d;
+                _courriel = c;
+            })
             .Returns(StatutEnvoiDemande.Envoyee);
 
-        var result = await InstanceTest.TraiterAsync(new EnvoyerDemandeParCourrielRequete("  Ami@Exemple.CA "));
+        var result = await InstanceTest.TraiterAsync(new EnvoyerDemandeParCourrielRequete("  Ami@Exemple.CA ", inviter));
 
         result.Statut.Should().Be(StatutEnvoiDemande.Envoyee);
         return transmise!;

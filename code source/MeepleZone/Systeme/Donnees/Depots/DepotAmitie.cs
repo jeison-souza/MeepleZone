@@ -89,6 +89,34 @@ public class DepotAmitie(IDbContextFactory<MeepleZoneContexte> fabrique) : IDepo
             .CountAsync(d => d.DemandeurId == demandeurId && d.Statut != StatutsDemandeAmitie.Annulee);
     }
 
+    public async Task<int> CompterDemandesCourrielDepuisAsync(Guid demandeurId, DateTimeOffset depuis)
+    {
+        await using var contexte = await _fabrique.CreateDbContextAsync();
+
+        return await contexte.DemandesAmitie
+            .AsNoTracking()
+            .CountAsync(d => d.DemandeurId == demandeurId && d.CourrielDestinataire != null && d.CreeLe >= depuis);
+    }
+
+    public async Task<int> CompterDemandesDepuisAsync(Guid demandeurId, DateTimeOffset depuis)
+    {
+        await using var contexte = await _fabrique.CreateDbContextAsync();
+
+        return await contexte.DemandesAmitie
+            .AsNoTracking()
+            .CountAsync(d => d.DemandeurId == demandeurId && d.CreeLe >= depuis);
+    }
+
+    public async Task<int> CompterDemandesVersDepuisAsync(Guid? destinataireId, string courriel, DateTimeOffset depuis)
+    {
+        await using var contexte = await _fabrique.CreateDbContextAsync();
+
+        return await contexte.DemandesAmitie
+            .AsNoTracking()
+            .CountAsync(d => d.CreeLe >= depuis
+                && (d.CourrielDestinataire == courriel || (destinataireId != null && d.DestinataireId == destinataireId)));
+    }
+
     public async Task<ResultatCreationDemande> CreerDemandeAsync(DemandeAmitie demande)
     {
         await using var contexte = await _fabrique.CreateDbContextAsync();
