@@ -25,6 +25,21 @@ public interface IDepotAmitie
     /// </summary>
     Task<int> CompterDemandesEnvoyeesAsync(Guid demandeurId);
 
+    /// <summary>
+    /// Demandes par courriel de la personne envoyées depuis le moment donné, quel que soit leur état.
+    /// </summary>
+    Task<int> CompterDemandesCourrielDepuisAsync(Guid demandeurId, DateTimeOffset depuis);
+
+    /// <summary>
+    /// Demandes de la personne envoyées depuis le moment donné, par code ou par courriel, quel que soit leur état.
+    /// </summary>
+    Task<int> CompterDemandesDepuisAsync(Guid demandeurId, DateTimeOffset depuis);
+
+    /// <summary>
+    /// Demandes de toutes les personnes envoyées depuis le moment donné à ce courriel ou au compte donné.
+    /// </summary>
+    Task<int> CompterDemandesVersDepuisAsync(Guid? destinataireId, string courriel, DateTimeOffset depuis);
+
     Task<ResultatCreationDemande> CreerDemandeAsync(DemandeAmitie demande);
 
     /// <summary>

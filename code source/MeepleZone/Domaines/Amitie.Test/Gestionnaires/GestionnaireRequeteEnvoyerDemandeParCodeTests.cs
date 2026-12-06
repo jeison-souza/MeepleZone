@@ -70,7 +70,7 @@ public class GestionnaireRequeteEnvoyerDemandeParCodeTests : BaseTest<Gestionnai
 
         // Assert
         result.Statut.Should().Be(StatutEnvoiDemande.DemandeASoiMeme);
-        _envoiDemande.CallsTo(x => x.EnvoyerAsync(A<DemandeAmitie>._)).MustNotHaveHappened();
+        _envoiDemande.CallsTo(x => x.EnvoyerAsync(A<DemandeAmitie>._, A<CourrielDemande?>._)).MustNotHaveHappened();
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public class GestionnaireRequeteEnvoyerDemandeParCodeTests : BaseTest<Gestionnai
 
         // Assert
         result.Statut.Should().Be(StatutEnvoiDemande.CodeIntrouvable);
-        _envoiDemande.CallsTo(x => x.EnvoyerAsync(A<DemandeAmitie>._)).MustNotHaveHappened();
+        _envoiDemande.CallsTo(x => x.EnvoyerAsync(A<DemandeAmitie>._, A<CourrielDemande?>._)).MustNotHaveHappened();
     }
 
     [Fact]
@@ -100,7 +100,7 @@ public class GestionnaireRequeteEnvoyerDemandeParCodeTests : BaseTest<Gestionnai
 
         // Assert
         result.Statut.Should().Be(StatutEnvoiDemande.CodeIntrouvable);
-        _envoiDemande.CallsTo(x => x.EnvoyerAsync(A<DemandeAmitie>._)).MustNotHaveHappened();
+        _envoiDemande.CallsTo(x => x.EnvoyerAsync(A<DemandeAmitie>._, A<CourrielDemande?>._)).MustNotHaveHappened();
     }
 
     [Theory]
@@ -113,8 +113,8 @@ public class GestionnaireRequeteEnvoyerDemandeParCodeTests : BaseTest<Gestionnai
         ConfigurerDemandeur();
         ConfigurerDestinataire(destinataire);
         DemandeAmitie? transmise = null;
-        _envoiDemande.CallsTo(x => x.EnvoyerAsync(A<DemandeAmitie>._))
-            .Invokes((DemandeAmitie d) => transmise = d)
+        _envoiDemande.CallsTo(x => x.EnvoyerAsync(A<DemandeAmitie>._, A<CourrielDemande?>._))
+            .Invokes((DemandeAmitie d, CourrielDemande? _) => transmise = d)
             .Returns(StatutEnvoiDemande.Envoyee);
 
         // Act
@@ -129,6 +129,41 @@ public class GestionnaireRequeteEnvoyerDemandeParCodeTests : BaseTest<Gestionnai
         transmise.CodeDestinataire.Should().Be(CodeAmi);
         transmise.CourrielDestinataire.Should().BeNull();
         transmise.Statut.Should().Be(StatutsDemandeAmitie.EnAttente);
+    }
+
+    // Un avis n'est prévu que si le compte visé a un courriel vérifié.
+    [Theory]
+    [InlineData("ami@exemple.ca", true, true)]
+    [InlineData("ami@exemple.ca", false, false)]
+    [InlineData(null, false, false)]
+    public async Task TraiterAsync_SelonLeCourrielDuCompteVise_PrevoirUnAvis(string? courriel, bool verifie, bool avisAttendu)
+    {
+        // Arrange
+        var destinataire = new Utilisateur
+        {
+            Id = Guid.NewGuid(),
+            CodeAmitie = CodeAmi,
+            Role = Roles.Membre,
+            Courriel = courriel,
+            CourrielVerifieLe = verifie ? DateTimeOffset.UnixEpoch : null,
+        };
+        ConfigurerDemandeur();
+        ConfigurerDestinataire(destinataire);
+        CourrielDemande? prevu = null;
+        _envoiDemande.CallsTo(x => x.EnvoyerAsync(A<DemandeAmitie>._, A<CourrielDemande?>._))
+            .Invokes((DemandeAmitie _, CourrielDemande? c) => prevu = c)
+            .Returns(StatutEnvoiDemande.Envoyee);
+
+        // Act
+        await InstanceTest.TraiterAsync(new EnvoyerDemandeParCodeRequete(CodeAmi));
+
+        // Assert
+        (prevu != null).Should().Be(avisAttendu);
+        if (prevu != null)
+        {
+            prevu.Adresse.Should().Be(courriel);
+            prevu.Invitation.Should().BeFalse();
+        }
     }
 
     private void ConfigurerDemandeur()

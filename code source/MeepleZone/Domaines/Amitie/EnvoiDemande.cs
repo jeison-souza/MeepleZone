@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace MeepleZone.Domaines.Amitie;
 
-public class EnvoiDemande(IDepotAmitie depotAmitie, ParametresAmitie parametres, TimeProvider timeProvider) : IEnvoiDemande
+public class EnvoiDemande(IDepotAmitie depotAmitie, ParametresAmitie parametres, TimeProvider timeProvider, IAvisDemande avisDemande) : IEnvoiDemande
 {
     private static readonly TimeSpan ConservationDemandesAnnulees = TimeSpan.FromHours(24);
 
@@ -18,7 +18,9 @@ public class EnvoiDemande(IDepotAmitie depotAmitie, ParametresAmitie parametres,
 
     private readonly TimeProvider _timeProvider = timeProvider;
 
-    public async Task<StatutEnvoiDemande> EnvoyerAsync(DemandeAmitie demande)
+    private readonly IAvisDemande _avisDemande = avisDemande;
+
+    public async Task<StatutEnvoiDemande> EnvoyerAsync(DemandeAmitie demande, CourrielDemande? courriel)
     {
         ArgumentNullException.ThrowIfNull(demande);
 
@@ -57,6 +59,14 @@ public class EnvoiDemande(IDepotAmitie depotAmitie, ParametresAmitie parametres,
             return StatutEnvoiDemande.Envoyee;
         }
 
+        // La limite quotidienne ne dépend pas de l'existence d'un compte à ce courriel.
+        if (demande.CourrielDestinataire != null
+            && await _depotAmitie.CompterDemandesCourrielDepuisAsync(demande.DemandeurId, _timeProvider.GetUtcNow() - TimeSpan.FromHours(24))
+                >= _parametres.LimiteDemandesParJour)
+        {
+            return StatutEnvoiDemande.LimiteCourrielAtteinte;
+        }
+
         if (await _depotAmitie.CompterDemandesEnvoyeesAsync(demande.DemandeurId) >= _parametres.LimiteDemandesEnvoyees)
         {
             return StatutEnvoiDemande.LimiteAtteinte;
@@ -68,7 +78,13 @@ public class EnvoiDemande(IDepotAmitie depotAmitie, ParametresAmitie parametres,
         if (resultat == ResultatCreationDemande.DestinataireIntrouvable && demande.CourrielDestinataire != null)
         {
             demande.DestinataireId = null;
+            courriel = null;
             resultat = await _depotAmitie.CreerDemandeAsync(demande);
+        }
+
+        if (resultat == ResultatCreationDemande.Creee && courriel != null)
+        {
+            await _avisDemande.EnvoyerAsync(demande, courriel);
         }
 
         return resultat switch

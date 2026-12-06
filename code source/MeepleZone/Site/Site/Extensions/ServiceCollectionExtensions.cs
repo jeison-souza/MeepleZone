@@ -82,20 +82,33 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Lit les paramètres des amitiés (<c>Amitie:LimiteDemandesEnvoyees</c>). Sans valeur, celle du domaine s'applique.
+    /// Lit les paramètres des amitiés (section <c>Amitie</c> : <c>LimiteDemandesEnvoyees</c>,
+    /// <c>LimiteDemandesParJour</c> et <c>LimiteCourrielsParAdresse</c>). Les valeurs absentes sont celles du domaine.
     /// Une valeur inférieure à 1 empêche le démarrage.
     /// </summary>
     public static IServiceCollection ConfigurerParametresAmitie(this IServiceCollection services, IConfiguration configuration)
     {
-        var limite = configuration.GetValue<int?>($"{SectionAmitie}:{nameof(ParametresAmitie.LimiteDemandesEnvoyees)}");
-        if (limite < 1)
-        {
-            throw new InvalidOperationException($"{SectionAmitie}:{nameof(ParametresAmitie.LimiteDemandesEnvoyees)} doit valoir au moins 1.");
-        }
+        var defauts = new ParametresAmitie();
 
-        services.AddSingleton(limite is int valeur ? new ParametresAmitie { LimiteDemandesEnvoyees = valeur } : new ParametresAmitie());
+        services.AddSingleton(new ParametresAmitie
+        {
+            LimiteDemandesEnvoyees = LireLimite(configuration, nameof(ParametresAmitie.LimiteDemandesEnvoyees), defauts.LimiteDemandesEnvoyees),
+            LimiteDemandesParJour = LireLimite(configuration, nameof(ParametresAmitie.LimiteDemandesParJour), defauts.LimiteDemandesParJour),
+            LimiteCourrielsParAdresse = LireLimite(configuration, nameof(ParametresAmitie.LimiteCourrielsParAdresse), defauts.LimiteCourrielsParAdresse),
+        });
 
         return services;
+    }
+
+    private static int LireLimite(IConfiguration configuration, string nom, int defaut)
+    {
+        var limite = configuration.GetValue<int?>($"{SectionAmitie}:{nom}") ?? defaut;
+        if (limite < 1)
+        {
+            throw new InvalidOperationException($"{SectionAmitie}:{nom} doit valoir au moins 1.");
+        }
+
+        return limite;
     }
 
     /// <summary>

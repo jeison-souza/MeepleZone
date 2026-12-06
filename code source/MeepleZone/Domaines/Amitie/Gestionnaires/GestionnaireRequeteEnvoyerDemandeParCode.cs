@@ -59,7 +59,12 @@ public partial class GestionnaireRequeteEnvoyerDemandeParCode(
             CodeDestinataire = code,
         };
 
-        return new EnvoyerDemandeReponse(await _envoiDemande.EnvoyerAsync(demande));
+        // Seul un courriel vérifié reçoit un avis.
+        var avis = destinataire.Courriel != null && destinataire.CourrielVerifieLe != null
+            ? new CourrielDemande(destinataire.Courriel, demandeur.NomAffichage, invitation: false)
+            : null;
+
+        return new EnvoyerDemandeReponse(await _envoiDemande.EnvoyerAsync(demande, avis));
     }
 
     [GeneratedRegex(@"^[A-HJ-NP-Z2-9]{8}\z")]

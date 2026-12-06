@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 0.15 ([historique des versions](#historique-des-versions)) |
+| **Version** | 0.16 ([historique des versions](#historique-des-versions)) |
 | **Date** | 30 novembre 2026 |
 | **Statut** | Complet pour le produit minimal viable; sujet à révision après la mise en œuvre de l'authentification par les fournisseurs d'identité et les premiers tests contre une base de données réelle |
 | **Portée** | Comptes, annexes, catalogue de jeux, collection et amitiés |
@@ -521,7 +521,8 @@ Règles :
 - **Rattachement à la vérification d'un courriel :** les demandes non rattachées faites à ce courriel reçoivent `destinataire_id`; la saisie est conservée. Une demande est plutôt supprimée si la même personne en a déjà une rattachée au compte, si les deux personnes sont déjà amies, ou si elle vient de ce compte. Ce rattachement sera mis en œuvre avec la vérification du courriel.
 - **Changement de courriel :** les demandes rattachées suivent le compte et restent visibles. Les demandes non rattachées à l'ancien courriel le demeurent.
 - **Demande à soi-même par courriel :** refusée par le code, qui compare le courriel saisi avec celui du compte.
-- L'envoi du courriel d'invitation à une personne sans compte dépend de la mise en place de l'envoi de courriels. Tant qu'il n'existe pas, la demande reste en attente avec la même apparence.
+- **Courriels :** quand une demande est créée, un avis est envoyé à la personne visée si elle a un courriel vérifié. Pour un courriel sans compte vérifié, une invitation est envoyée seulement si la personne qui demande l'a choisi. Un compte technique n'a ni avis ni invitation. La réponse affichée est la même qu'un compte existe ou non; un envoi qui échoue ne change rien à la demande.
+- **Limites quotidiennes :** sur 24 heures, comptées par `cree_le` quel que soit l'état de la demande. Une personne fait au plus **5** demandes par courriel; la suivante est refusée, et une demande par code reste possible. Au-delà de **5** demandes par code ou par courriel, ses demandes ne sont plus accompagnées d'un courriel. Une même adresse reçoit des courriels pour au plus **3** demandes, tous comptes confondus; les suivantes sont créées sans courriel et sans le signaler. Les nombres sont des paramètres de configuration, et les règles sont appliquées par le code. Les demandes acceptées, supprimées, ne comptent plus.
 - Le courriel d'une demande non rattachée est conservé tant que la ligne existe : après une annulation, jusqu'à l'effacement des demandes annulées (voir plus haut), et au plus tard à la suppression du compte de la personne qui demande. Les demandes rattachées à un compte disparaissent aussi avec lui.
 
 ### Table `amitie`
@@ -573,7 +574,8 @@ Amitiés :
 
 - Annuler une demande rejetée puis la renvoyer permet d'insister auprès de quelqu'un qui a refusé : risque jugé acceptable pour le produit minimal viable.
 - Blocage d'un utilisateur.
-- Durée de conservation du courriel d'une demande non rattachée, et limites contre les abus de l'envoi d'invitations (par adresse et par personne), une fois l'envoi de courriels en place.
+- Durée de conservation du courriel d'une demande non rattachée.
+- Moyen, pour la personne invitée, de ne plus recevoir d'invitations.
 
 ### À surveiller
 
@@ -598,5 +600,6 @@ Amitiés :
 | 0.13 | 28 novembre 2026 | Règles des demandes d'amitié : les demandes rejetées comptent dans la limite de 5; au rattachement, une demande entre deux personnes déjà amies est supprimée. Courriel du compte : unicité limitée aux courriels vérifiés et enregistrement dès la saisie ([ADR 0016](../adr/0016-ajout-et-modification-du-courriel.md) et [ADR 0017](../adr/0017-verification-du-courriel.md)). La vérification du courriel se fait par un lien, et non plus par un code. Migrations : index unique limité aux courriels vérifiés et table `demande_verification`. |
 | 0.14 | 30 novembre 2026 | Photo de profil téléversée par la personne : formats, limites, image conservée, visibilité et cache. Une demande d'amitié par code montre le nom et la photo tant qu'elle est en attente ([ADR 0019](../adr/0019-photo-de-profil.md)). Aucune migration. |
 | 0.15 | 5 décembre 2026 | Demandes d'amitié annulées : annuler marque la demande `annulee` au lieu de la supprimer, les index uniques deviennent partiels et les demandes annulées sont effacées après au moins 24 heures. |
+| 0.16 | 5 décembre 2026 | Courriels des demandes d'amitié (avis et invitation) et limites quotidiennes par personne et par adresse. Aucune migration. |
 
 Le numéro de version monte à chaque ajout ou modification importante du schéma. La version 1.0 correspondra au schéma complet du produit minimal viable.

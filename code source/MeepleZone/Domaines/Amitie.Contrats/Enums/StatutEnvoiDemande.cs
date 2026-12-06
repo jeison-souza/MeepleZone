@@ -9,4 +9,7 @@ public enum StatutEnvoiDemande
     CodeIntrouvable,
     SaisieInvalide,
     LimiteAtteinte,
+
+    /// <summary>Trop de demandes par courriel en 24 heures. Une demande par code reste possible.</summary>
+    LimiteCourrielAtteinte,
 }

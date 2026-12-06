@@ -26,10 +26,17 @@ public class EnvoiDemandeTests : BaseTest<EnvoiDemande>
 
     private ParametresAmitie _parametres = null!;
 
+    private Fake<IAvisDemande> _avisDemande = null!;
+
+    private static readonly CourrielDemande Avis = new(Courriel, "Camille", invitation: false);
+
     public override void InitialiserDependence()
     {
         base.InitialiserDependence();
         _depotAmitie = CreerFausse<IDepotAmitie>();
+        _avisDemande = CreerFausse<IAvisDemande>();
+        _avisDemande.CallsTo(x => x.EnvoyerAsync(A<DemandeAmitie>._, A<CourrielDemande>._)).Returns(Task.CompletedTask);
+        _depotAmitie.CallsTo(x => x.CompterDemandesCourrielDepuisAsync(DemandeurId, A<DateTimeOffset>._)).Returns(0);
         _parametres = new ParametresAmitie();
         Fixture.Inject(_parametres);
         _depotAmitie.CallsTo(x => x.SupprimerDemandesAnnuleesAsync(A<Guid>._, A<DateTimeOffset>._)).Returns(Task.CompletedTask);
@@ -45,7 +52,7 @@ public class EnvoiDemandeTests : BaseTest<EnvoiDemande>
         ConfigurerAmitie(true);
 
         // Act
-        await InstanceTest.EnvoyerAsync(CreerDemandeRattachee());
+        await InstanceTest.EnvoyerAsync(CreerDemandeRattachee(), null);
 
         // Assert
         _depotAmitie.CallsTo(x => x.SupprimerDemandesAnnuleesAsync(DemandeurId, maintenant.AddHours(-24)))
@@ -65,7 +72,7 @@ public class EnvoiDemandeTests : BaseTest<EnvoiDemande>
         ConfigurerAmitie(true);
 
         // Act
-        var result = await InstanceTest.EnvoyerAsync(CreerDemandeRattachee());
+        var result = await InstanceTest.EnvoyerAsync(CreerDemandeRattachee(), null);
 
         // Assert
         result.Should().Be(StatutEnvoiDemande.DejaAmis);
@@ -83,7 +90,7 @@ public class EnvoiDemandeTests : BaseTest<EnvoiDemande>
             .Returns(ResultatAcceptationDemande.Acceptee);
 
         // Act
-        var result = await InstanceTest.EnvoyerAsync(CreerDemandeRattachee());
+        var result = await InstanceTest.EnvoyerAsync(CreerDemandeRattachee(), null);
 
         // Assert
         result.Should().Be(StatutEnvoiDemande.Acceptee);
@@ -107,7 +114,7 @@ public class EnvoiDemandeTests : BaseTest<EnvoiDemande>
         ConfigurerCreation(ResultatCreationDemande.Creee);
 
         // Act
-        var result = await InstanceTest.EnvoyerAsync(CreerDemandeRattachee());
+        var result = await InstanceTest.EnvoyerAsync(CreerDemandeRattachee(), null);
 
         // Assert
         result.Should().Be(StatutEnvoiDemande.Envoyee);
@@ -129,7 +136,7 @@ public class EnvoiDemandeTests : BaseTest<EnvoiDemande>
         ConfigurerCreation(ResultatCreationDemande.Creee);
 
         // Act
-        var result = await InstanceTest.EnvoyerAsync(CreerDemandeRattachee());
+        var result = await InstanceTest.EnvoyerAsync(CreerDemandeRattachee(), null);
 
         // Assert
         result.Should().Be(StatutEnvoiDemande.Envoyee);
@@ -149,7 +156,7 @@ public class EnvoiDemandeTests : BaseTest<EnvoiDemande>
         ConfigurerDemande(DemandeurId, DestinataireId, existante);
 
         // Act
-        var result = await InstanceTest.EnvoyerAsync(CreerDemandeRattachee());
+        var result = await InstanceTest.EnvoyerAsync(CreerDemandeRattachee(), null);
 
         // Assert
         result.Should().Be(StatutEnvoiDemande.Envoyee);
@@ -163,7 +170,7 @@ public class EnvoiDemandeTests : BaseTest<EnvoiDemande>
         _depotAmitie.CallsTo(x => x.VerifierDemandeCourrielAsync(DemandeurId, Courriel)).Returns(true);
 
         // Act
-        var result = await InstanceTest.EnvoyerAsync(CreerDemandeNonRattachee());
+        var result = await InstanceTest.EnvoyerAsync(CreerDemandeNonRattachee(), null);
 
         // Assert
         result.Should().Be(StatutEnvoiDemande.Envoyee);
@@ -180,7 +187,7 @@ public class EnvoiDemandeTests : BaseTest<EnvoiDemande>
         ConfigurerNombreEnvoyees(nombre);
 
         // Act
-        var result = await InstanceTest.EnvoyerAsync(CreerDemandeNonRattachee());
+        var result = await InstanceTest.EnvoyerAsync(CreerDemandeNonRattachee(), null);
 
         // Assert
         result.Should().Be(StatutEnvoiDemande.LimiteAtteinte);
@@ -199,7 +206,7 @@ public class EnvoiDemandeTests : BaseTest<EnvoiDemande>
         ConfigurerCreation(resultat);
 
         // Act
-        var result = await InstanceTest.EnvoyerAsync(demande);
+        var result = await InstanceTest.EnvoyerAsync(demande, null);
 
         // Assert
         result.Should().Be(StatutEnvoiDemande.Envoyee);
@@ -217,7 +224,7 @@ public class EnvoiDemandeTests : BaseTest<EnvoiDemande>
         ConfigurerCreation(ResultatCreationDemande.DestinataireIntrouvable);
 
         // Act
-        var result = await InstanceTest.EnvoyerAsync(CreerDemandeRattachee());
+        var result = await InstanceTest.EnvoyerAsync(CreerDemandeRattachee(), null);
 
         // Assert
         result.Should().Be(StatutEnvoiDemande.CodeIntrouvable);
@@ -238,12 +245,80 @@ public class EnvoiDemandeTests : BaseTest<EnvoiDemande>
             .ReturnsNextFromSequence(ResultatCreationDemande.DestinataireIntrouvable, ResultatCreationDemande.Creee);
 
         // Act
-        var result = await InstanceTest.EnvoyerAsync(demande);
+        var result = await InstanceTest.EnvoyerAsync(demande, null);
 
         // Assert
         result.Should().Be(StatutEnvoiDemande.Envoyee);
         demande.DestinataireId.Should().BeNull();
         _depotAmitie.CallsTo(x => x.CreerDemandeAsync(demande)).MustHaveHappenedTwiceExactly();
+        // Le compte supprimé ne reçoit pas d'avis.
+        _avisDemande.CallsTo(x => x.EnvoyerAsync(A<DemandeAmitie>._, A<CourrielDemande>._)).MustNotHaveHappened();
+    }
+
+    [Theory]
+    [InlineData(ResultatCreationDemande.Creee, 1)]
+    [InlineData(ResultatCreationDemande.DejaExistante, 0)]
+    public async Task EnvoyerAsync_AvecUnCourriel_LEnvoyerSeulementSiLaDemandeEstCreee(ResultatCreationDemande resultat, int envois)
+    {
+        // Arrange
+        var demande = CreerDemandeNonRattachee();
+        _depotAmitie.CallsTo(x => x.VerifierDemandeCourrielAsync(DemandeurId, Courriel)).Returns(false);
+        ConfigurerNombreEnvoyees(0);
+        ConfigurerCreation(resultat);
+
+        // Act
+        await InstanceTest.EnvoyerAsync(demande, Avis);
+
+        // Assert
+        _avisDemande.CallsTo(x => x.EnvoyerAsync(demande, Avis)).MustHaveHappened(envois, Times.Exactly);
+    }
+
+    [Theory]
+    [InlineData(5)]
+    [InlineData(6)]
+    public async Task EnvoyerAsync_LimiteQuotidienneDesCourriels_RetournerLimiteCourrielAtteinteSansCreer(int nombre)
+    {
+        // Arrange
+        var maintenant = new DateTimeOffset(2026, 12, 5, 12, 0, 0, TimeSpan.Zero);
+        FakeTimeProvider.SetUtcNow(maintenant);
+        _depotAmitie.CallsTo(x => x.VerifierDemandeCourrielAsync(DemandeurId, Courriel)).Returns(false);
+        _depotAmitie.CallsTo(x => x.CompterDemandesCourrielDepuisAsync(DemandeurId, maintenant.AddHours(-24))).Returns(nombre);
+
+        // Act
+        var result = await InstanceTest.EnvoyerAsync(CreerDemandeNonRattachee(), Avis);
+
+        // Assert
+        result.Should().Be(StatutEnvoiDemande.LimiteCourrielAtteinte);
+        _depotAmitie.CallsTo(x => x.CreerDemandeAsync(A<DemandeAmitie>._)).MustNotHaveHappened();
+        _avisDemande.CallsTo(x => x.EnvoyerAsync(A<DemandeAmitie>._, A<CourrielDemande>._)).MustNotHaveHappened();
+    }
+
+    // La limite quotidienne des demandes par courriel ne bloque pas les demandes par code.
+    [Fact]
+    public async Task EnvoyerAsync_DemandeParCode_NePasCompterLesDemandesParCourriel()
+    {
+        // Arrange
+        ConfigurerAmitie(false);
+        ConfigurerDemande(DestinataireId, DemandeurId, null);
+        ConfigurerDemande(DemandeurId, DestinataireId, null);
+        ConfigurerNombreEnvoyees(0);
+        ConfigurerCreation(ResultatCreationDemande.Creee);
+
+        // Act
+        var result = await InstanceTest.EnvoyerAsync(CreerDemandeRattachee(), null);
+
+        // Assert
+        result.Should().Be(StatutEnvoiDemande.Envoyee);
+        _depotAmitie.CallsTo(x => x.CompterDemandesCourrielDepuisAsync(A<Guid>._, A<DateTimeOffset>._)).MustNotHaveHappened();
+    }
+
+    [Fact]
+    public void ParametresAmitie_ParDefaut_LimiterLesCourriels()
+    {
+        var parametres = new ParametresAmitie();
+
+        parametres.LimiteDemandesParJour.Should().Be(5);
+        parametres.LimiteCourrielsParAdresse.Should().Be(3);
     }
 
     private static DemandeAmitie CreerDemandeRattachee()

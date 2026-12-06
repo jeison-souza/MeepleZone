@@ -29,6 +29,10 @@ public sealed record MessageEnvoiDemande(string Texte, Severity Gravite, bool Re
             "La limite de demandes envoyées est atteinte. Retirez-en une dans l'onglet « Envoyées ».",
             Severity.Warning,
             false),
+        StatutEnvoiDemande.LimiteCourrielAtteinte => new(
+            "La limite de demandes par courriel pour 24 heures est atteinte. Une demande par code d'amitié reste possible.",
+            Severity.Warning,
+            false),
         _ => new("La demande n'a pas pu être envoyée. Réessayez.", Severity.Error, false),
     };
 }

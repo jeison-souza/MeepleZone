@@ -4,6 +4,7 @@ using MeepleZone.Domaines.Amitie.Contrats.Modeles;
 using MeepleZone.Domaines.Amitie.Extensions;
 using MeepleZone.Domaines.Amitie.Gestionnaires;
 using MeepleZone.Systeme.BaseTest;
+using MeepleZone.Systeme.Courriel.Contrats;
 using MeepleZone.Systeme.Depots;
 using MeepleZone.Systeme.Interfaces;
 using MeepleZone.Systeme.Interfaces.Gestionnaires;
@@ -33,6 +34,9 @@ public class ServiceCollectionExtensionsTest : BaseTest<ServiceCollection>
         InstanceTest.AddSingleton<TimeProvider>(FakeTimeProvider);
         InstanceTest.AddSingleton<IDepotAmitie>(_depotAmitie.FakedObject);
         InstanceTest.AddSingleton<IUtilisateurCourant>(_utilisateurCourant.FakedObject);
+        InstanceTest.AddSingleton(CreerFausse<IRedacteurCourrielAmitie>().FakedObject);
+        InstanceTest.AddSingleton(CreerFausse<ILiensAmitie>().FakedObject);
+        InstanceTest.AddSingleton(CreerFausse<IEnvoiCourriel>().FakedObject);
 
         // Act
         var result = InstanceTest.AjouterDomaineAmitie();

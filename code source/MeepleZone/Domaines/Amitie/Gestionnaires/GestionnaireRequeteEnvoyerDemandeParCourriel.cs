@@ -55,6 +55,18 @@ public class GestionnaireRequeteEnvoyerDemandeParCourriel(
             CourrielDestinataire = courriel,
         };
 
-        return new EnvoyerDemandeReponse(await _envoiDemande.EnvoyerAsync(demande));
+        // Avis à la personne qui a vérifié ce courriel; sinon, invitation sur demande. Un compte technique n'a ni l'un
+        // ni l'autre.
+        CourrielDemande? aEnvoyer = null;
+        if (destinataireId != null)
+        {
+            aEnvoyer = new CourrielDemande(courriel, demandeur.NomAffichage, invitation: false);
+        }
+        else if (destinataire == null && requete.Inviter)
+        {
+            aEnvoyer = new CourrielDemande(courriel, demandeur.NomAffichage, invitation: true);
+        }
+
+        return new EnvoyerDemandeReponse(await _envoiDemande.EnvoyerAsync(demande, aEnvoyer));
     }
 }
