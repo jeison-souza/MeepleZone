@@ -90,6 +90,23 @@ public class GestionEchecConnexionTests
         http.Response.Headers.Location.ToString().Should().Be("/connexion-requise?motif=compte-probable&fournisseur=Google&retour=%2Fprofil%3Fonglet%3D2");
     }
 
+    // Le cas réel : ASP.NET Core ne transmet pas les propriétés quand un crochet lève une exception.
+    [Theory]
+    [InlineData("/ma-collection", "/connexion-requise?motif=compte-probable&fournisseur=Google&retour=%2Fma-collection")]
+    [InlineData("//exemple.com", "/connexion-requise?motif=compte-probable&fournisseur=Google")]
+    public async Task Traiter_AvecCompteProbableSansProprietes_ValideLeRetourPorteParLException(string retour, string adresseAttendue)
+    {
+        // Arrange
+        var http = CreerContexteHttp(new CollecteurJournal());
+        var contexte = new RemoteFailureContext(http, SchemaGoogle, new GoogleOptions(), new CompteProbableException(retour));
+
+        // Act
+        await GestionEchecConnexion.Traiter(contexte);
+
+        // Assert
+        http.Response.Headers.Location.ToString().Should().Be(adresseAttendue);
+    }
+
     [Fact]
     public async Task Traiter_AvecCompteProbableEtFournisseurInconnu_OmetLeFournisseur()
     {

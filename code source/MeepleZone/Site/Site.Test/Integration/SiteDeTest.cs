@@ -25,12 +25,20 @@ public sealed class SiteDeTest : WebApplicationFactory<Program>
     /// </summary>
     public HttpClient CreerClient(bool gererLesCookies = true)
     {
-        return CreateClient(new WebApplicationFactoryClientOptions
+        return CreateClient(OptionsClient(gererLesCookies));
+    }
+
+    /// <summary>
+    /// Les mêmes réglages de client, pour un site dérivé de celui-ci (<c>WithWebHostBuilder</c>).
+    /// </summary>
+    public static WebApplicationFactoryClientOptions OptionsClient(bool gererLesCookies = true)
+    {
+        return new WebApplicationFactoryClientOptions
         {
             AllowAutoRedirect = false,
             BaseAddress = new Uri("https://localhost"),
             HandleCookies = gererLesCookies
-        });
+        };
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

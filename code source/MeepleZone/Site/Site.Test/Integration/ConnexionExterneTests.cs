@@ -81,7 +81,7 @@ public class ConnexionExterneTests(SiteDeTest site) : IClassFixture<SiteDeTest>
     }
 
     // Le site répond par une redirection vers le fournisseur; seule son adresse est lue, rien n'y est envoyé.
-    private static async Task<string> DemarrerConnexion(HttpClient client, string chemin)
+    internal static async Task<string> DemarrerConnexion(HttpClient client, string chemin)
     {
         var reponse = await client.GetAsync(chemin, TestContext.Current.CancellationToken);
 
