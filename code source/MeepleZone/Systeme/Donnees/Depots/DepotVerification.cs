@@ -2,6 +2,7 @@ using MeepleZone.Systeme.Depots;
 using MeepleZone.Systeme.Depots.Enums;
 using MeepleZone.Systeme.Depots.Modeles;
 using MeepleZone.Systeme.Entites;
+using MeepleZone.Systeme.Entites.Constantes;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using System;
@@ -51,14 +52,16 @@ public class DepotVerification(IDbContextFactory<MeepleZoneContexte> fabrique) :
         }
 
         var demandes = await contexte.DemandesAmitie
-            .Where(d => d.CourrielDestinataire == courriel && d.DestinataireId == null)
+            .Where(d => d.CourrielDestinataire == courriel
+                && d.DestinataireId == null
+                && d.Statut != StatutsDemandeAmitie.Annulee)
             .ToListAsync();
 
         if (demandes.Count > 0)
         {
             var dejaRattaches = await contexte.DemandesAmitie
                 .AsNoTracking()
-                .Where(d => d.DestinataireId == utilisateurId)
+                .Where(d => d.DestinataireId == utilisateurId && d.Statut != StatutsDemandeAmitie.Annulee)
                 .Select(d => d.DemandeurId)
                 .ToListAsync();
 

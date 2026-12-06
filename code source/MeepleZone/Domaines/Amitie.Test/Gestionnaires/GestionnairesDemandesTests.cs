@@ -200,11 +200,11 @@ public class GestionnaireRequeteAnnulerDemandeTests : BaseTestDemandes<Gestionna
     [Theory]
     [InlineData(true, StatutAnnulationDemande.Annulee)]
     [InlineData(false, StatutAnnulationDemande.DemandeIntrouvable)]
-    public async Task TraiterAsync_EnToutTemps_SupprimerSaPropreDemande(bool supprimee, StatutAnnulationDemande attendu)
+    public async Task TraiterAsync_EnToutTemps_AnnulerSaPropreDemande(bool annulee, StatutAnnulationDemande attendu)
     {
         // Arrange
         var demandeId = Guid.NewGuid();
-        DepotAmitie.CallsTo(x => x.SupprimerDemandeEnvoyeeAsync(demandeId, MoiId)).Returns(supprimee);
+        DepotAmitie.CallsTo(x => x.AnnulerDemandeEnvoyeeAsync(demandeId, MoiId)).Returns(annulee);
 
         // Act
         var result = await InstanceTest.TraiterAsync(new AnnulerDemandeRequete(demandeId));

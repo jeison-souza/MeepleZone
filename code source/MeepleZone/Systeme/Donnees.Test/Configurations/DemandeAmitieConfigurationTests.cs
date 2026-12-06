@@ -54,7 +54,7 @@ public class DemandeAmitieConfigurationTests(ModeleDonneesFixture modele) : ICla
     }
 
     [Theory]
-    [InlineData("ck_demande_amitie_statut", "statut IN ('en_attente', 'ignoree', 'rejetee')")]
+    [InlineData("ck_demande_amitie_statut", "statut IN ('en_attente', 'ignoree', 'rejetee', 'annulee')")]
     [InlineData("ck_demande_amitie_destinataire", "(courriel_destinataire IS NULL) <> (code_destinataire IS NULL)")]
     [InlineData("ck_demande_amitie_code_rattache", "code_destinataire IS NULL OR destinataire_id IS NOT NULL")]
     [InlineData("ck_demande_amitie_demandeur_distinct", "demandeur_id <> destinataire_id")]
@@ -121,6 +121,21 @@ public class DemandeAmitieConfigurationTests(ModeleDonneesFixture modele) : ICla
         // Assert
         index.Should().NotBeNull();
         index!.IsUnique.Should().Be(estUnique);
+    }
+
+    [Theory]
+    [InlineData("ix_demande_amitie_demandeur_id_destinataire_id")]
+    [InlineData("ix_demande_amitie_demandeur_id_courriel_destinataire")]
+    public void DemandeAmitie_IndexUnique_IgnoreLesDemandesAnnulees(string nomIndex)
+    {
+        // Arrange
+        var type = _modele.TypeEntite<DemandeAmitie>();
+
+        // Act
+        var index = type.GetIndexes().Single(i => i.GetDatabaseName() == nomIndex);
+
+        // Assert
+        index.GetFilter().Should().Be("statut <> 'annulee'");
     }
 
     [Fact]

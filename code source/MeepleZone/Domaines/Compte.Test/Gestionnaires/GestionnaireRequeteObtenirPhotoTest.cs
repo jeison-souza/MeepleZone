@@ -82,6 +82,7 @@ public class GestionnaireRequeteObtenirPhotoTest : BaseTest<GestionnaireRequeteO
     [InlineData("en_attente", true)]
     [InlineData("ignoree", false)]
     [InlineData("rejetee", false)]
+    [InlineData("annulee", false)]
     public async Task TraiterAsync_DemandeRecueDuProprietaire_DependreDeSonStatut(string statut, bool visible)
     {
         // Arrange
@@ -102,6 +103,8 @@ public class GestionnaireRequeteObtenirPhotoTest : BaseTest<GestionnaireRequeteO
     [InlineData("en_attente", null, false)]
     [InlineData("ignoree", null, false)]
     [InlineData("rejetee", null, false)]
+    [InlineData("annulee", "ABCDEFGH", false)]
+    [InlineData("annulee", null, false)]
     public async Task TraiterAsync_MaDemandeAuProprietaire_DependreDeLaSaisieEtDuStatut(string statut, string? code, bool visible)
     {
         // Arrange

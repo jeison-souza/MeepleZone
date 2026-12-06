@@ -15,6 +15,8 @@ public class RegleDemandeParCodeTests
     [InlineData(null, "en_attente", false)]
     [InlineData(null, "ignoree", false)]
     [InlineData(null, "rejetee", false)]
+    [InlineData("ABCDEFGH", "annulee", false)]
+    [InlineData(null, "annulee", false)]
     public void MontreLaPersonne_SelonLaSaisieEtLeStatut_NeMontrerQueLesDemandesParCodeEnAttente(
         string? code, string statut, bool attendu)
     {

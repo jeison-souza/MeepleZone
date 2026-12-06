@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Version** | 0.14 ([historique des versions](#historique-des-versions)) |
+| **Version** | 0.15 ([historique des versions](#historique-des-versions)) |
 | **Date** | 30 novembre 2026 |
 | **Statut** | Complet pour le produit minimal viable; sujet à révision après la mise en œuvre de l'authentification par les fournisseurs d'identité et les premiers tests contre une base de données réelle |
 | **Portée** | Comptes, annexes, catalogue de jeux, collection et amitiés |
@@ -458,7 +458,7 @@ erDiagram
         uuid destinataire_id FK "nullable"
         text courriel_destinataire "nullable, collation ICU"
         text code_destinataire "nullable"
-        text statut "en_attente, ignoree, rejetee"
+        text statut "en_attente, ignoree, rejetee, annulee"
         timestamptz cree_le
         timestamptz modifie_le
     }
@@ -480,7 +480,7 @@ Le code est la colonne `utilisateur.code_amitie` (voir la table `utilisateur`).
 
 ### Table `demande_amitie`
 
-Une demande d'amitié en cours, ou refusée. Elle est faite avec le code d'amitié d'une personne, ou avec un courriel, qu'il appartienne ou non à un compte.
+Une demande d'amitié en cours, refusée ou annulée. Elle est faite avec le code d'amitié d'une personne, ou avec un courriel, qu'il appartienne ou non à un compte.
 
 La demande conserve **ce qui a été saisi** (le code ou le courriel), qui ne change plus ensuite. Elle n'est **rattachée à un compte** (`destinataire_id`) que lorsque la personne visée est établie :
 
@@ -497,7 +497,7 @@ La demande conserve **ce qui a été saisi** (le code ou le courriel), qui ne ch
 | `destinataire_id` | `uuid` | `REFERENCES utilisateur(id) ON DELETE CASCADE` | La personne qui reçoit la demande, une fois la demande rattachée à son compte. |
 | `courriel_destinataire` | `text` (collation ICU) | | Courriel saisi, pour une demande par courriel. |
 | `code_destinataire` | `text` | | Code d'amitié saisi, sans trait d'union et en majuscules, pour une demande par code. |
-| `statut` | `text` | `NOT NULL`, `DEFAULT 'en_attente'`, `CHECK (statut IN ('en_attente', 'ignoree', 'rejetee'))`¹ | État de la demande (voir ci-dessous). |
+| `statut` | `text` | `NOT NULL`, `DEFAULT 'en_attente'`, `CHECK (statut IN ('en_attente', 'ignoree', 'rejetee', 'annulee'))`¹ | État de la demande (voir ci-dessous). |
 | `cree_le` | `timestamptz` | `NOT NULL`, `DEFAULT now()` | Moment de l'envoi (UTC). |
 | `modifie_le` | `timestamptz` | `NOT NULL`, `DEFAULT now()` | Moment du dernier changement d'état (UTC), mis à jour par l'application. |
 
@@ -506,22 +506,23 @@ Contraintes sur la table :
 - `CHECK ((courriel_destinataire IS NULL) <> (code_destinataire IS NULL))`¹ : exactement une saisie, un courriel ou un code.
 - `CHECK (code_destinataire IS NULL OR destinataire_id IS NOT NULL)`¹ : une demande par code est toujours rattachée à un compte.
 - `CHECK (demandeur_id <> destinataire_id)`¹ : on ne se demande pas soi-même en ami.
-- `UNIQUE (demandeur_id, destinataire_id)` et `UNIQUE (demandeur_id, courriel_destinataire)` : une seule demande à la même personne, et une seule au même courriel.
+- Deux index uniques partiels, `(demandeur_id, destinataire_id)` et `(demandeur_id, courriel_destinataire)`, limités aux lignes `WHERE statut <> 'annulee'` : une seule demande à la même personne et une seule au même courriel, sans compter les demandes annulées.
 - Un index sur `destinataire_id`, pour retrouver les demandes reçues, et un index sur `courriel_destinataire`, pour retrouver les demandes à rattacher au moment où un courriel est vérifié.
 
 Règles :
 
 - **Ce que voit la personne qui demande :** `en_attente` et `ignoree` s'affichent toutes deux comme « en attente » (elle ne peut pas savoir qu'on l'a ignorée); `rejetee` s'affiche comme « rejetée ». Elle voit le courriel ou le code qu'elle a saisi. Pour une demande **par courriel**, jamais le nom ni la photo du compte correspondant avant l'acceptation : sans cela, la demande révélerait qui est inscrit. Pour une demande **par code d'amitié** (`code_destinataire` renseigné), elle voit aussi le nom et la photo tant que la demande s'affiche « en attente », et plus après un rejet ([ADR 0019](../adr/0019-photo-de-profil.md)). `destinataire_id` seul ne suffit pas à les montrer, puisqu'une demande par courriel peut aussi être rattachée à un compte.
 - **Ce que fait la personne qui reçoit :** accepter (la demande disparaît et l'amitié naît), rejeter (`rejetee`) ou ignorer (`ignoree`, pour la retirer de sa boîte sans le dire). Elle voit les demandes rattachées à son compte, et seulement celles-là : une demande faite avec son code d'amitié est visible dès son envoi, même sans courriel; une demande faite avec son courriel ne l'est qu'une fois ce courriel vérifié.
-- **Annuler :** la personne qui demande peut supprimer sa demande à tout moment, quel que soit l'état. La ligne disparaît.
-- **Limite :** une personne a au plus **5** demandes envoyées à la fois, quel que soit leur état, y compris les demandes `rejetee` : tout ce qui figure dans la liste de ses demandes compte. Le nombre est un paramètre de configuration, et la règle est appliquée par le code. Comme les demandes ne s'expirent pas (cela exigerait une tâche planifiée), annuler une demande, ou retirer de la liste une demande rejetée, est le moyen de libérer une place.
+- **Annuler :** la personne qui demande peut annuler sa demande à tout moment, quel que soit l'état, y compris retirer de sa liste une demande rejetée. La ligne passe à `annulee` et n'est plus visible nulle part : ni dans les listes, ni dans la limite des demandes envoyées, ni dans les demandes croisées et les doublons, ni dans le rattachement à la vérification d'un courriel, ni dans la règle de visibilité de la photo. Une nouvelle demande à la même personne est une nouvelle ligne.
+- **Effacement des demandes annulées :** une demande annulée est conservée au moins 24 heures après son envoi (`cree_le`). Sans tâche planifiée, les demandes annulées plus anciennes sont effacées à la demande suivante de la même personne : si elle n'en fait aucune autre, elles restent.
+- **Limite :** une personne a au plus **5** demandes envoyées à la fois, y compris les demandes `rejetee` : tout ce qui figure dans la liste de ses demandes compte, ce qui exclut les demandes annulées. Le nombre est un paramètre de configuration, et la règle est appliquée par le code. Comme les demandes ne s'expirent pas (cela exigerait une tâche planifiée), annuler une demande, ou retirer de la liste une demande rejetée, est le moyen de libérer une place.
 - **Demandes croisées :** si une personne demande l'amitié de quelqu'un dont elle a déjà une demande en attente, rattachée à son compte, la demande existante est acceptée au lieu d'en créer une seconde. Une demande non rattachée, donc invisible, n'est jamais acceptée de cette façon.
 - **Doublons :** quand la personne visée a déjà une demande de la même personne, aucune seconde demande n'est créée et aucune erreur n'est signalée. Une personne qui possède à la fois le code et le courriel d'une autre peut ainsi déduire qu'ils vont ensemble, et associer le courriel au nom montré par la demande par code : risque jugé faible, puisque ces deux renseignements viennent normalement de la personne elle-même. Dans l'ordre inverse, la demande par courriel reste la seule et ne montre ni nom ni photo.
 - **Rattachement à la vérification d'un courriel :** les demandes non rattachées faites à ce courriel reçoivent `destinataire_id`; la saisie est conservée. Une demande est plutôt supprimée si la même personne en a déjà une rattachée au compte, si les deux personnes sont déjà amies, ou si elle vient de ce compte. Ce rattachement sera mis en œuvre avec la vérification du courriel.
 - **Changement de courriel :** les demandes rattachées suivent le compte et restent visibles. Les demandes non rattachées à l'ancien courriel le demeurent.
 - **Demande à soi-même par courriel :** refusée par le code, qui compare le courriel saisi avec celui du compte.
 - L'envoi du courriel d'invitation à une personne sans compte dépend de la mise en place de l'envoi de courriels. Tant qu'il n'existe pas, la demande reste en attente avec la même apparence.
-- Le courriel d'une demande non rattachée n'est conservé que tant que la demande existe : il disparaît à l'annulation, ou à la suppression du compte de la personne qui demande. Les demandes rattachées à un compte disparaissent aussi avec lui.
+- Le courriel d'une demande non rattachée est conservé tant que la ligne existe : après une annulation, jusqu'à l'effacement des demandes annulées (voir plus haut), et au plus tard à la suppression du compte de la personne qui demande. Les demandes rattachées à un compte disparaissent aussi avec lui.
 
 ### Table `amitie`
 
@@ -596,5 +597,6 @@ Amitiés :
 | 0.12 | 27 novembre 2026 | Colonne `demande_amitie.code_destinataire` : la demande conserve la saisie (code ou courriel) et n'est rattachée à un compte que lorsque la personne visée est établie. `destinataire_id` n'est plus exclusif avec `courriel_destinataire`. Une demande par code est visible sans courriel vérifié (ADR 0004, règles 3 et 5). `courriel_verifie_le` ne dépend que du code envoyé par MeepleZone. |
 | 0.13 | 28 novembre 2026 | Règles des demandes d'amitié : les demandes rejetées comptent dans la limite de 5; au rattachement, une demande entre deux personnes déjà amies est supprimée. Courriel du compte : unicité limitée aux courriels vérifiés et enregistrement dès la saisie ([ADR 0016](../adr/0016-ajout-et-modification-du-courriel.md) et [ADR 0017](../adr/0017-verification-du-courriel.md)). La vérification du courriel se fait par un lien, et non plus par un code. Migrations : index unique limité aux courriels vérifiés et table `demande_verification`. |
 | 0.14 | 30 novembre 2026 | Photo de profil téléversée par la personne : formats, limites, image conservée, visibilité et cache. Une demande d'amitié par code montre le nom et la photo tant qu'elle est en attente ([ADR 0019](../adr/0019-photo-de-profil.md)). Aucune migration. |
+| 0.15 | 5 décembre 2026 | Demandes d'amitié annulées : annuler marque la demande `annulee` au lieu de la supprimer, les index uniques deviennent partiels et les demandes annulées sont effacées après au moins 24 heures. |
 
 Le numéro de version monte à chaque ajout ou modification importante du schéma. La version 1.0 correspondra au schéma complet du produit minimal viable.

@@ -11,7 +11,7 @@ internal class DemandeAmitieConfiguration : IEntityTypeConfiguration<DemandeAmit
     {
         builder.ToTable("demande_amitie", t =>
         {
-            t.HasCheckConstraint("ck_demande_amitie_statut", "statut IN ('en_attente', 'ignoree', 'rejetee')");
+            t.HasCheckConstraint("ck_demande_amitie_statut", "statut IN ('en_attente', 'ignoree', 'rejetee', 'annulee')");
             t.HasCheckConstraint("ck_demande_amitie_destinataire", "(courriel_destinataire IS NULL) <> (code_destinataire IS NULL)");
             t.HasCheckConstraint("ck_demande_amitie_code_rattache", "code_destinataire IS NULL OR destinataire_id IS NOT NULL");
             t.HasCheckConstraint("ck_demande_amitie_demandeur_distinct", "demandeur_id <> destinataire_id");
@@ -31,11 +31,14 @@ internal class DemandeAmitieConfiguration : IEntityTypeConfiguration<DemandeAmit
             .HasConstraintName("fk_demande_amitie_utilisateur_destinataire_id")
             .OnDelete(DeleteBehavior.Cascade);
 
+        // Les demandes annulées ne bloquent pas une nouvelle demande à la même personne.
         builder.HasIndex(d => new { d.DemandeurId, d.DestinataireId })
-            .IsUnique();
+            .IsUnique()
+            .HasFilter("statut <> 'annulee'");
 
         builder.HasIndex(d => new { d.DemandeurId, d.CourrielDestinataire })
-            .IsUnique();
+            .IsUnique()
+            .HasFilter("statut <> 'annulee'");
 
         builder.HasIndex(nameof(DemandeAmitie.CourrielDestinataire));
 

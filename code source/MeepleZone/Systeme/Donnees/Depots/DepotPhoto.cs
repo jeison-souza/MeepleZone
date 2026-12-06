@@ -2,6 +2,7 @@ using MeepleZone.Systeme.Depots;
 using MeepleZone.Systeme.Depots.Enums;
 using MeepleZone.Systeme.Depots.Modeles;
 using MeepleZone.Systeme.Entites;
+using MeepleZone.Systeme.Entites.Constantes;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using System;
@@ -115,6 +116,7 @@ public class DepotPhoto(IDbContextFactory<MeepleZoneContexte> fabrique) : IDepot
             .AsNoTracking()
             .Where(d => (d.DemandeurId == proprietaireId && d.DestinataireId == observateurId)
                 || (d.DemandeurId == observateurId && d.DestinataireId == proprietaireId))
+            .Where(d => d.Statut != StatutsDemandeAmitie.Annulee)
             .ToListAsync();
 
         return new LiensPhoto(

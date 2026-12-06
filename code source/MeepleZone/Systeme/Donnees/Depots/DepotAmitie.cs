@@ -36,10 +36,12 @@ public class DepotAmitie(IDbContextFactory<MeepleZoneContexte> fabrique) : IDepo
         }
 
         // Une paire ne peut pas avoir à la fois une amitié et une demande, dans un sens comme dans l'autre.
+        // Les demandes annulées restent : elles comptent encore dans la limite quotidienne.
         var a = amitie.UtilisateurAId;
         var b = amitie.UtilisateurBId;
         await contexte.DemandesAmitie
             .Where(d => (d.DemandeurId == a && d.DestinataireId == b) || (d.DemandeurId == b && d.DestinataireId == a))
+            .Where(d => d.Statut != StatutsDemandeAmitie.Annulee)
             .ExecuteDeleteAsync();
 
         if (!await contexte.Amities.AnyAsync(x => x.UtilisateurAId == a && x.UtilisateurBId == b))
@@ -52,13 +54,39 @@ public class DepotAmitie(IDbContextFactory<MeepleZoneContexte> fabrique) : IDepo
         return ResultatAcceptationDemande.Acceptee;
     }
 
+    public async Task<bool> AnnulerDemandeEnvoyeeAsync(Guid demandeId, Guid demandeurId)
+    {
+        await using var contexte = await _fabrique.CreateDbContextAsync();
+
+        // L'entité est chargée puis enregistrée : ExecuteUpdate ne passerait pas par l'intercepteur de modifie_le.
+        var demande = await contexte.DemandesAmitie
+            .FirstOrDefaultAsync(d => d.Id == demandeId && d.DemandeurId == demandeurId && d.Statut != StatutsDemandeAmitie.Annulee);
+        if (demande == null)
+        {
+            return false;
+        }
+
+        demande.Statut = StatutsDemandeAmitie.Annulee;
+
+        try
+        {
+            await contexte.SaveChangesAsync();
+            return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // La demande vient d'être acceptée, ou le compte visé supprimé.
+            return false;
+        }
+    }
+
     public async Task<int> CompterDemandesEnvoyeesAsync(Guid demandeurId)
     {
         await using var contexte = await _fabrique.CreateDbContextAsync();
 
         return await contexte.DemandesAmitie
             .AsNoTracking()
-            .CountAsync(d => d.DemandeurId == demandeurId);
+            .CountAsync(d => d.DemandeurId == demandeurId && d.Statut != StatutsDemandeAmitie.Annulee);
     }
 
     public async Task<ResultatCreationDemande> CreerDemandeAsync(DemandeAmitie demande)
@@ -112,7 +140,7 @@ public class DepotAmitie(IDbContextFactory<MeepleZoneContexte> fabrique) : IDepo
         // Jointure externe : une demande par courriel peut n'être rattachée à aucun compte.
         var demandes =
             from demande in contexte.DemandesAmitie.AsNoTracking()
-            where demande.DemandeurId == demandeurId
+            where demande.DemandeurId == demandeurId && demande.Statut != StatutsDemandeAmitie.Annulee
             join utilisateur in contexte.Utilisateurs.AsNoTracking()
                 on demande.DestinataireId equals (Guid?)utilisateur.Id into rattaches
             from destinataire in rattaches.DefaultIfEmpty()
@@ -195,15 +223,13 @@ public class DepotAmitie(IDbContextFactory<MeepleZoneContexte> fabrique) : IDepo
         return supprimees > 0;
     }
 
-    public async Task<bool> SupprimerDemandeEnvoyeeAsync(Guid demandeId, Guid demandeurId)
+    public async Task SupprimerDemandesAnnuleesAsync(Guid demandeurId, DateTimeOffset envoyeesAvant)
     {
         await using var contexte = await _fabrique.CreateDbContextAsync();
 
-        var supprimees = await contexte.DemandesAmitie
-            .Where(d => d.Id == demandeId && d.DemandeurId == demandeurId)
+        await contexte.DemandesAmitie
+            .Where(d => d.DemandeurId == demandeurId && d.Statut == StatutsDemandeAmitie.Annulee && d.CreeLe < envoyeesAvant)
             .ExecuteDeleteAsync();
-
-        return supprimees > 0;
     }
 
     public async Task<DemandeAmitie?> TrouverDemandeAsync(Guid demandeurId, Guid destinataireId)
@@ -212,7 +238,9 @@ public class DepotAmitie(IDbContextFactory<MeepleZoneContexte> fabrique) : IDepo
 
         return await contexte.DemandesAmitie
             .AsNoTracking()
-            .FirstOrDefaultAsync(d => d.DemandeurId == demandeurId && d.DestinataireId == destinataireId);
+            .FirstOrDefaultAsync(d => d.DemandeurId == demandeurId
+                && d.DestinataireId == destinataireId
+                && d.Statut != StatutsDemandeAmitie.Annulee);
     }
 
     public async Task<DemandeAmitie?> TrouverDemandeRecueAsync(Guid demandeId, Guid destinataireId)
@@ -266,6 +294,8 @@ public class DepotAmitie(IDbContextFactory<MeepleZoneContexte> fabrique) : IDepo
 
         return await contexte.DemandesAmitie
             .AsNoTracking()
-            .AnyAsync(d => d.DemandeurId == demandeurId && d.CourrielDestinataire == courriel);
+            .AnyAsync(d => d.DemandeurId == demandeurId
+                && d.CourrielDestinataire == courriel
+                && d.Statut != StatutsDemandeAmitie.Annulee);
     }
 }
