@@ -203,7 +203,11 @@ jobs:
           VERSION_NUMERO=${{ steps.version.outputs.numero }}
           VERSION_COMMIT=${{ github.sha }}
         tags: ${{ steps.meta.outputs.tags }}
-        labels: ${{ steps.meta.outputs.labels }}
+        # Le numéro de version est aussi inscrit dans l'image : le workflow de promotion le relit pour savoir
+        # quelle version il met en production, sans avoir à la deviner.
+        labels: |
+          ${{ steps.meta.outputs.labels }}
+          fr.meeplezone.numero=${{ steps.version.outputs.numero }}
         cache-from: type=gha
         cache-to: type=gha,mode=max
 
@@ -222,9 +226,14 @@ jobs:
       env:
         ACC_WEBHOOK_URL: ${{ secrets.ACC_DEPLOY_WEBHOOK_URL }}
         ACC_WEBHOOK_TOKEN: ${{ secrets.ACC_DEPLOY_WEBHOOK_TOKEN }}
+        VERSION_ATTENDUE: ${{ needs.publier-image.outputs.numero }}
       run: |
+        # La version attendue accompagne la demande : Home Assistant sort de sa boucle dès qu'il la lit sur l'ACC,
+        # et signale une erreur s'il ne la voit pas à temps.
         curl --fail --silent --show-error --max-time 30 -X POST \
           -H "X-Deploy-Token: ${ACC_WEBHOOK_TOKEN}" \
+          -H "Content-Type: application/json" \
+          --data "{\"version\": \"${VERSION_ATTENDUE}\"}" \
           "${ACC_WEBHOOK_URL}"
 
     - name: Vérifier que la nouvelle version est en ligne sur l'ACC
