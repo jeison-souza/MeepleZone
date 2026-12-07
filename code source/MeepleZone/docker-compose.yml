@@ -1,12 +1,13 @@
 services:
   meeplezone:
-    # Image publiée par le pipeline à chaque push sur main. Pour revenir à une version précédente, utiliser l'étiquette sha-<commit>.
-    image: ghcr.io/jeison-souza/meeplezone:latest
+    # Image déjà éprouvée sur l'ACC, mise en production par le workflow « Promouvoir en production ».
+    # Pour revenir à une version précédente, utiliser l'étiquette X.Y.Z (ex. : 0.4.1) ou sha-<commit>.
+    image: ghcr.io/jeison-souza/meeplezone:prod
     container_name: MeepleZone
     restart: unless-stopped
     hostname: meeplezone
     domainname: local
-    # L'étiquette latest change à chaque publication : toujours vérifier l'image distante au démarrage.
+    # L'étiquette prod change à chaque promotion : toujours vérifier l'image distante au démarrage.
     pull_policy: always
     environment:
       TZ: America/Toronto
